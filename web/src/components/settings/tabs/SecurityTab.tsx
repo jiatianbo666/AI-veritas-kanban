@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Eye, EyeOff, Check, AlertTriangle, Key } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
+import { useI18n } from '@/contexts/I18nContext';
 
 // Password strength calculation (same as SetupScreen)
 function getPasswordStrength(password: string): { score: number; label: string; color: string } {
@@ -36,6 +37,7 @@ function getPasswordStrength(password: string): { score: number; label: string; 
 export function SecurityTab() {
   const { changePassword } = useAuth();
   const { toast } = useToast();
+  const { t } = useI18n();
 
   // Change password form state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -46,6 +48,13 @@ export function SecurityTab() {
   const [changeSuccess, setChangeSuccess] = useState(false);
 
   const strength = getPasswordStrength(newPassword);
+  const strengthLabelMap = {
+    Weak: t('settings.security.weak'),
+    Fair: t('settings.security.fair'),
+    Good: t('settings.security.good'),
+    Strong: t('settings.security.strong'),
+    'Very Strong': t('settings.security.veryStrong'),
+  } as const;
   const passwordsMatch = newPassword === confirmPassword;
   const canChange = currentPassword.length > 0 && newPassword.length >= 8 && passwordsMatch;
 
@@ -62,15 +71,15 @@ export function SecurityTab() {
       setNewPassword('');
       setConfirmPassword('');
       toast({
-        title: 'Password changed',
-        description: 'Your password has been updated successfully.',
+        title: t('settings.security.passwordChangedTitle'),
+        description: t('settings.security.passwordChangedDescription'),
         duration: 3000,
       });
       setTimeout(() => setChangeSuccess(false), 3000);
     } else {
       toast({
-        title: 'Failed to change password',
-        description: result.error || 'Please check your current password and try again.',
+        title: t('settings.security.changePasswordFailed'),
+        description: result.error || t('settings.security.changePasswordFailedDescription'),
         duration: 5000,
       });
     }
@@ -79,27 +88,27 @@ export function SecurityTab() {
   return (
     <div className="space-y-8">
       <div>
-        <h3 className="text-lg font-semibold mb-1">Security</h3>
-        <p className="text-sm text-muted-foreground">Manage your password and security settings.</p>
+        <h3 className="text-lg font-semibold mb-1">{t('settings.security.title')}</h3>
+        <p className="text-sm text-muted-foreground">{t('settings.security.description')}</p>
       </div>
 
       {/* Change Password Section */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <Key className="h-5 w-5 text-muted-foreground" />
-          <h4 className="font-medium">Change Password</h4>
+          <h4 className="font-medium">{t('settings.security.changePassword')}</h4>
         </div>
 
         <div className="space-y-4 max-w-md">
           <div className="space-y-2">
-            <Label htmlFor="current-password">Current Password</Label>
+            <Label htmlFor="current-password">{t('settings.security.currentPassword')}</Label>
             <div className="relative">
               <Input
                 id="current-password"
                 type={showPasswords ? 'text' : 'password'}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Enter current password"
+                placeholder={t('settings.security.currentPasswordPlaceholder')}
                 className="pr-10"
               />
               <button
@@ -113,13 +122,13 @@ export function SecurityTab() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="new-password">New Password</Label>
+            <Label htmlFor="new-password">{t('settings.security.newPassword')}</Label>
             <Input
               id="new-password"
               type={showPasswords ? 'text' : 'password'}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Enter new password (8+ characters)"
+              placeholder={t('settings.security.newPasswordPlaceholder')}
             />
             {newPassword && (
               <div className="space-y-1">
@@ -134,23 +143,28 @@ export function SecurityTab() {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Strength: <span className="font-medium">{strength.label}</span>
+                  {t('settings.security.strength')}:{' '}
+                  <span className="font-medium">
+                    {strengthLabelMap[strength.label as keyof typeof strengthLabelMap]}
+                  </span>
                 </p>
               </div>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirm-new-password">Confirm New Password</Label>
+            <Label htmlFor="confirm-new-password">{t('settings.security.confirmPassword')}</Label>
             <Input
               id="confirm-new-password"
               type={showPasswords ? 'text' : 'password'}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm new password"
+              placeholder={t('settings.security.confirmPasswordPlaceholder')}
             />
             {confirmPassword && !passwordsMatch && (
-              <p className="text-xs text-destructive">Passwords do not match</p>
+              <p className="text-xs text-destructive">
+                {t('settings.security.passwordsDoNotMatch')}
+              </p>
             )}
           </div>
 
@@ -160,14 +174,14 @@ export function SecurityTab() {
             className="w-full"
           >
             {isChanging ? (
-              'Changing...'
+              t('settings.security.changing')
             ) : changeSuccess ? (
               <>
                 <Check className="w-4 h-4 mr-2" />
-                Password Changed
+                {t('settings.security.passwordChanged')}
               </>
             ) : (
-              'Change Password'
+              t('settings.security.changePassword')
             )}
           </Button>
         </div>
@@ -177,15 +191,14 @@ export function SecurityTab() {
       <section className="space-y-4 pt-4 border-t border-destructive/20">
         <div className="flex items-center gap-2 text-destructive">
           <AlertTriangle className="h-5 w-5" />
-          <h4 className="font-medium">Danger Zone</h4>
+          <h4 className="font-medium">{t('settings.security.dangerZone')}</h4>
         </div>
 
         <div className="p-4 border border-destructive/20 rounded-lg bg-destructive/5 space-y-3">
           <div>
-            <p className="font-medium text-sm">Reset Security Settings</p>
+            <p className="font-medium text-sm">{t('settings.security.resetSecuritySettings')}</p>
             <p className="text-xs text-muted-foreground mt-1">
-              This will clear your password and recovery key. You'll need to set up a new password.
-              Use the CLI command instead:{' '}
+              {t('settings.security.resetSecuritySettingsDescription')}{' '}
               <code className="bg-muted px-1 rounded">pnpm run reset-password</code>
             </p>
           </div>
@@ -193,19 +206,18 @@ export function SecurityTab() {
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="destructive" size="sm">
-                Reset All Security
+                {t('settings.security.resetAllSecurity')}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Reset all security settings?</AlertDialogTitle>
+                <AlertDialogTitle>{t('settings.security.resetAllSecurityTitle')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This action cannot be undone. Your password and recovery key will be deleted.
-                  You'll need to set up a new password on the next page load.
+                  {t('settings.security.resetAllSecurityDescription')}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                 <AlertDialogAction
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   onClick={async () => {
@@ -217,22 +229,22 @@ export function SecurityTab() {
                         window.location.reload();
                       } else {
                         toast({
-                          title: 'Reset failed',
-                          description: 'Please use the CLI command instead.',
+                          title: t('settings.security.resetFailed'),
+                          description: t('settings.security.resetFailedDescription'),
                           duration: 5000,
                         });
                       }
                     } catch (err) {
                       console.error('[Security] Auth reset failed:', err);
                       toast({
-                        title: 'Reset failed',
-                        description: 'Please use the CLI command instead.',
+                        title: t('settings.security.resetFailed'),
+                        description: t('settings.security.resetFailedDescription'),
                         duration: 5000,
                       });
                     }
                   }}
                 >
-                  Reset Everything
+                  {t('settings.security.resetEverything')}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

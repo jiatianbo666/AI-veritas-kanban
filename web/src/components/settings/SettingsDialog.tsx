@@ -44,6 +44,7 @@ import { DEFAULT_FEATURE_SETTINGS } from '@veritas-kanban/shared';
 import { cn } from '@/lib/utils';
 import { SettingsErrorBoundary } from './shared';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
+import { useI18n } from '@/contexts/I18nContext';
 
 // Lazy-load tab components
 const LazyGeneralTab = lazy(() =>
@@ -114,24 +115,24 @@ type TabId =
 
 interface TabDef {
   id: TabId;
-  label: string;
+  labelKey: string;
   icon: React.ElementType;
 }
 
 const TABS: TabDef[] = [
-  { id: 'general', label: 'General', icon: Settings2 },
-  { id: 'board', label: 'Board', icon: Layout },
-  { id: 'tasks', label: 'Tasks', icon: ListTodo },
-  { id: 'agents', label: 'Agents', icon: Cpu },
-  { id: 'data', label: 'Data', icon: Database },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'security', label: 'Security', icon: Shield },
-  { id: 'delegation', label: 'Delegation', icon: Plane },
-  { id: 'tool-policies', label: 'Tool Policies', icon: Lock },
-  { id: 'enforcement', label: 'Enforcement', icon: CheckCircle2 },
-  { id: 'shared-resources', label: 'Shared Resources', icon: Boxes },
-  { id: 'doc-freshness', label: 'Doc Freshness', icon: BookOpen },
-  { id: 'manage', label: 'Manage', icon: Archive },
+  { id: 'general', labelKey: 'settings.tabs.general', icon: Settings2 },
+  { id: 'board', labelKey: 'settings.tabs.board', icon: Layout },
+  { id: 'tasks', labelKey: 'settings.tabs.tasks', icon: ListTodo },
+  { id: 'agents', labelKey: 'settings.tabs.agents', icon: Cpu },
+  { id: 'data', labelKey: 'settings.tabs.data', icon: Database },
+  { id: 'notifications', labelKey: 'settings.tabs.notifications', icon: Bell },
+  { id: 'security', labelKey: 'settings.tabs.security', icon: Shield },
+  { id: 'delegation', labelKey: 'settings.tabs.delegation', icon: Plane },
+  { id: 'tool-policies', labelKey: 'settings.tabs.toolPolicies', icon: Lock },
+  { id: 'enforcement', labelKey: 'settings.tabs.enforcement', icon: CheckCircle2 },
+  { id: 'shared-resources', labelKey: 'settings.tabs.sharedResources', icon: Boxes },
+  { id: 'doc-freshness', labelKey: 'settings.tabs.docFreshness', icon: BookOpen },
+  { id: 'manage', labelKey: 'settings.tabs.manage', icon: Archive },
 ];
 
 // ============ Settings Dialog Props ============
@@ -146,6 +147,7 @@ interface SettingsDialogProps {
 
 export function SettingsDialog({ open, onOpenChange, defaultTab }: SettingsDialogProps) {
   const [activeTab, setActiveTab] = useState<TabId>('general');
+  const { t } = useI18n();
 
   // Set active tab when defaultTab changes
   useEffect(() => {
@@ -196,8 +198,8 @@ export function SettingsDialog({ open, onOpenChange, defaultTab }: SettingsDialo
       const imported = JSON.parse(text);
       if (!imported || typeof imported !== 'object') {
         toast({
-          title: 'Import failed',
-          description: 'Invalid settings file: must be a JSON object',
+          title: t('settings.importFailed'),
+          description: t('settings.importFailedInvalidObject'),
           duration: Infinity,
         });
         return;
@@ -219,8 +221,10 @@ export function SettingsDialog({ open, onOpenChange, defaultTab }: SettingsDialo
       const unknownKeys = importedKeys.filter((k) => !validSections.includes(k));
       if (unknownKeys.length > 0) {
         toast({
-          title: 'Warning',
-          description: `Unknown sections will be ignored: ${unknownKeys.join(', ')}`,
+          title: t('settings.importWarningTitle'),
+          description: t('settings.importWarningUnknownSections', {
+            sections: unknownKeys.join(', '),
+          }),
           duration: Infinity,
         });
       }
@@ -232,29 +236,32 @@ export function SettingsDialog({ open, onOpenChange, defaultTab }: SettingsDialo
       }
       if (Object.keys(validPatch).length === 0) {
         toast({
-          title: 'Import failed',
-          description: 'No valid settings found in file',
+          title: t('settings.importFailed'),
+          description: t('settings.importFailedNoValidSettings'),
           duration: Infinity,
         });
         return;
       }
       if (
         confirm(
-          `Import ${Object.keys(validPatch).length} setting sections: ${Object.keys(validPatch).join(', ')}?\n\nThis will overwrite current values.`
+          t('settings.importConfirm', {
+            count: Object.keys(validPatch).length,
+            sections: Object.keys(validPatch).join(', '),
+          })
         )
       ) {
         debouncedUpdate(validPatch);
         toast({
-          title: 'Import complete',
-          description: 'Settings imported successfully!',
+          title: t('settings.importComplete'),
+          description: t('settings.importCompleteDescription'),
           duration: 3000,
         });
       }
     } catch (err) {
       console.error('[Settings] Import failed:', err);
       toast({
-        title: 'Import failed',
-        description: err instanceof Error ? err.message : 'Invalid JSON',
+        title: t('settings.importFailed'),
+        description: err instanceof Error ? err.message : t('settings.invalidJson'),
         duration: Infinity,
       });
     } finally {
@@ -362,7 +369,7 @@ export function SettingsDialog({ open, onOpenChange, defaultTab }: SettingsDialo
             {/* Sidebar Tabs — hidden on narrow screens, shown as dropdown instead */}
             <div className="hidden sm:flex flex-col w-48 border-r bg-muted/30 py-4">
               <div className="px-4 pb-3">
-                <h2 className="text-sm font-semibold">Settings</h2>
+                <h2 className="text-sm font-semibold">{t('settings.title')}</h2>
               </div>
               <nav
                 className="flex-1 space-y-0.5 px-2"
@@ -390,7 +397,7 @@ export function SettingsDialog({ open, onOpenChange, defaultTab }: SettingsDialo
                       )}
                     >
                       <Icon className="h-4 w-4 flex-shrink-0" />
-                      {tab.label}
+                      {t(tab.labelKey)}
                     </button>
                   );
                 })}
@@ -404,46 +411,45 @@ export function SettingsDialog({ open, onOpenChange, defaultTab }: SettingsDialo
                   accept="application/json,.json"
                   onChange={handleImportSettings}
                   className="hidden"
-                  aria-label="Import settings file"
+                  aria-label={t('settings.importFileAria')}
                 />
                 <button
                   onClick={handleExportSettings}
-                  aria-label="Export settings as JSON file"
+                  aria-label={t('settings.exportFileAria')}
                   className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:bg-background/50 hover:text-foreground transition-colors text-left"
                 >
                   <Download className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
-                  Export Settings
+                  {t('settings.exportSettings')}
                 </button>
                 <button
                   onClick={() => settingsFileInputRef.current?.click()}
-                  aria-label="Import settings from JSON file"
+                  aria-label={t('settings.importFileButtonAria')}
                   className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:bg-background/50 hover:text-foreground transition-colors text-left"
                 >
                   <Upload className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
-                  Import Settings
+                  {t('settings.importSettings')}
                 </button>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <button className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-md text-xs text-red-400 hover:bg-red-500/10 transition-colors text-left">
                       <RotateCcw className="h-3.5 w-3.5 flex-shrink-0" />
-                      Reset All
+                      {t('settings.resetAll')}
                     </button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Reset all settings?</AlertDialogTitle>
+                      <AlertDialogTitle>{t('settings.resetAllTitle')}</AlertDialogTitle>
                       <AlertDialogDescription>
-                        This will reset ALL feature settings across every section back to their
-                        default values. This cannot be undone.
+                        {t('settings.resetAllDescription')}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                       <AlertDialogAction
                         onClick={handleResetAll}
                         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                       >
-                        Reset Everything
+                        {t('settings.resetEverything')}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
@@ -460,7 +466,7 @@ export function SettingsDialog({ open, onOpenChange, defaultTab }: SettingsDialo
                 <SelectContent>
                   {TABS.map((tab) => (
                     <SelectItem key={tab.id} value={tab.id}>
-                      {tab.label}
+                      {t(tab.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -470,7 +476,7 @@ export function SettingsDialog({ open, onOpenChange, defaultTab }: SettingsDialo
             {/* Content */}
             <div className="flex-1 flex flex-col min-w-0 min-h-0">
               <DialogHeader className="px-6 py-4 border-b sm:hidden">
-                <DialogTitle>Settings</DialogTitle>
+                <DialogTitle>{t('settings.title')}</DialogTitle>
               </DialogHeader>
               <ScrollArea className="flex-1 min-h-0">
                 <div

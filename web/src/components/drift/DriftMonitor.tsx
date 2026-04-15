@@ -30,19 +30,11 @@ import {
 } from '@/hooks/useDrift';
 import { useToast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface DriftMonitorProps {
   onBack: () => void;
 }
-
-const METRIC_LABELS: Record<DriftMetric, string> = {
-  action_frequency: 'Action Frequency',
-  duration: 'Duration',
-  cost: 'Cost',
-  token_usage: 'Token Usage',
-  risk_score: 'Risk Score',
-  success_rate: 'Success Rate',
-};
 
 const SEVERITY_ORDER: Record<DriftSeverity, number> = {
   critical: 0,
@@ -50,11 +42,32 @@ const SEVERITY_ORDER: Record<DriftSeverity, number> = {
   info: 2,
 };
 
-const TREND_LABELS: Record<DriftTrend, string> = {
-  increasing: 'Increasing',
-  decreasing: 'Decreasing',
-  stable: 'Stable',
-};
+function getMetricLabel(
+  metric: DriftMetric,
+  t: (key: string, params?: Record<string, string | number | boolean | null | undefined>) => string
+) {
+  const keyMap: Record<DriftMetric, string> = {
+    action_frequency: 'drift.actionFrequency',
+    duration: 'drift.duration',
+    cost: 'drift.cost',
+    token_usage: 'drift.tokenUsage',
+    risk_score: 'drift.riskScore',
+    success_rate: 'drift.successRate',
+  };
+  return t(keyMap[metric]);
+}
+
+function getTrendLabel(
+  trend: DriftTrend,
+  t: (key: string, params?: Record<string, string | number | boolean | null | undefined>) => string
+) {
+  const keyMap: Record<DriftTrend, string> = {
+    increasing: 'drift.increasing',
+    decreasing: 'drift.decreasing',
+    stable: 'drift.stable',
+  };
+  return t(keyMap[trend]);
+}
 
 function formatMetricValue(metric: DriftMetric, value: number) {
   if (metric === 'duration') return `${Math.round(value / 1000)}s`;
@@ -88,6 +101,7 @@ function AlertsTable({
   onAcknowledge: (id: string) => void;
   acknowledgingId?: string;
 }) {
+  const { t } = useI18n();
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -101,7 +115,7 @@ function AlertsTable({
   if (alerts.length === 0) {
     return (
       <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
-        No drift alerts for the current filter.
+        {t('drift.noAlerts')}
       </div>
     );
   }
@@ -111,14 +125,14 @@ function AlertsTable({
       <table className="min-w-full text-sm">
         <thead className="border-b bg-muted/40 text-left">
           <tr>
-            <th className="px-4 py-3 font-medium">Severity</th>
+            <th className="px-4 py-3 font-medium">{t('drift.severity')}</th>
             <th className="px-4 py-3 font-medium">Agent</th>
             <th className="px-4 py-3 font-medium">Metric</th>
-            <th className="px-4 py-3 font-medium">Current</th>
-            <th className="px-4 py-3 font-medium">Baseline</th>
+            <th className="px-4 py-3 font-medium">{t('drift.current')}</th>
+            <th className="px-4 py-3 font-medium">{t('drift.baseline')}</th>
             <th className="px-4 py-3 font-medium">Z-Score</th>
-            <th className="px-4 py-3 font-medium">Timestamp</th>
-            <th className="px-4 py-3 font-medium">Status</th>
+            <th className="px-4 py-3 font-medium">{t('drift.timestamp')}</th>
+            <th className="px-4 py-3 font-medium">{t('drift.status')}</th>
           </tr>
         </thead>
         <tbody>
@@ -128,7 +142,7 @@ function AlertsTable({
                 <Badge variant={severityTone(alert.severity)}>{alert.severity}</Badge>
               </td>
               <td className="px-4 py-3 font-medium">{alert.agentId}</td>
-              <td className="px-4 py-3">{METRIC_LABELS[alert.metric]}</td>
+              <td className="px-4 py-3">{getMetricLabel(alert.metric, t)}</td>
               <td className="px-4 py-3">{formatMetricValue(alert.metric, alert.currentValue)}</td>
               <td className="px-4 py-3">{formatMetricValue(alert.metric, alert.baselineValue)}</td>
               <td className="px-4 py-3 font-mono">{alert.zScore.toFixed(2)}</td>
@@ -137,7 +151,7 @@ function AlertsTable({
               </td>
               <td className="px-4 py-3">
                 {alert.acknowledged ? (
-                  <Badge variant="outline">Acknowledged</Badge>
+                  <Badge variant="outline">{t('drift.acknowledged')}</Badge>
                 ) : (
                   <Button
                     size="sm"
@@ -145,7 +159,7 @@ function AlertsTable({
                     onClick={() => onAcknowledge(alert.id)}
                     disabled={acknowledgingId === alert.id}
                   >
-                    {acknowledgingId === alert.id ? 'Saving…' : 'Acknowledge'}
+                    {acknowledgingId === alert.id ? t('drift.saving') : t('drift.acknowledge')}
                   </Button>
                 )}
               </td>
@@ -168,6 +182,7 @@ function BaselineTable({
   onReset: (agentId: string, metric?: DriftMetric) => void;
   resetting: boolean;
 }) {
+  const { t } = useI18n();
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -181,7 +196,7 @@ function BaselineTable({
   if (baselines.length === 0) {
     return (
       <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
-        No drift baselines have been computed yet.
+        {t('drift.noBaselines')}
       </div>
     );
   }
@@ -193,18 +208,18 @@ function BaselineTable({
           <tr>
             <th className="px-4 py-3 font-medium">Agent</th>
             <th className="px-4 py-3 font-medium">Metric</th>
-            <th className="px-4 py-3 font-medium">Mean</th>
-            <th className="px-4 py-3 font-medium">Std Dev</th>
-            <th className="px-4 py-3 font-medium">Samples</th>
-            <th className="px-4 py-3 font-medium">Window</th>
-            <th className="px-4 py-3 font-medium">Actions</th>
+            <th className="px-4 py-3 font-medium">{t('drift.mean')}</th>
+            <th className="px-4 py-3 font-medium">{t('drift.stdDev')}</th>
+            <th className="px-4 py-3 font-medium">{t('drift.samples')}</th>
+            <th className="px-4 py-3 font-medium">{t('drift.window')}</th>
+            <th className="px-4 py-3 font-medium">{t('drift.actions')}</th>
           </tr>
         </thead>
         <tbody>
           {baselines.map((baseline) => (
             <tr key={`${baseline.agentId}-${baseline.metric}`} className="border-b last:border-b-0">
               <td className="px-4 py-3 font-medium">{baseline.agentId}</td>
-              <td className="px-4 py-3">{METRIC_LABELS[baseline.metric]}</td>
+              <td className="px-4 py-3">{getMetricLabel(baseline.metric, t)}</td>
               <td className="px-4 py-3">{formatMetricValue(baseline.metric, baseline.mean)}</td>
               <td className="px-4 py-3">{baseline.stdDev.toFixed(2)}</td>
               <td className="px-4 py-3">{baseline.sampleCount}</td>
@@ -219,7 +234,7 @@ function BaselineTable({
                   disabled={resetting}
                   onClick={() => onReset(baseline.agentId, baseline.metric)}
                 >
-                  Reset
+                  {t('drift.reset')}
                 </Button>
               </td>
             </tr>
@@ -231,19 +246,20 @@ function BaselineTable({
 }
 
 function DriftChart({ alerts, baselines }: { alerts: DriftAlert[]; baselines: DriftBaseline[] }) {
+  const { t } = useI18n();
   const chartData = useMemo(() => {
     return alerts.slice(0, 12).map((alert) => ({
       id: alert.id,
-      label: `${alert.agentId} · ${METRIC_LABELS[alert.metric]}`,
+      label: `${alert.agentId} · ${getMetricLabel(alert.metric, t)}`,
       zScore: Number(alert.zScore.toFixed(2)),
       fill: zScoreColor(alert.zScore),
     }));
-  }, [alerts]);
+  }, [alerts, t]);
 
   if (chartData.length === 0) {
     return (
       <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
-        Run an analysis to generate z-score drift bars.
+        {t('drift.runAnalysisHint')}
       </div>
     );
   }
@@ -252,10 +268,12 @@ function DriftChart({ alerts, baselines }: { alerts: DriftAlert[]; baselines: Dr
     <div className="rounded-lg border bg-card p-4">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h3 className="font-semibold">Trend Visualization</h3>
-          <p className="text-sm text-muted-foreground">{baselines.length} baselines loaded</p>
+          <h3 className="font-semibold">{t('drift.trendVisualization')}</h3>
+          <p className="text-sm text-muted-foreground">
+            {t('drift.baselinesLoaded', { count: baselines.length })}
+          </p>
         </div>
-        <Badge variant="outline">Z-score bars</Badge>
+        <Badge variant="outline">{t('drift.zScoreBars')}</Badge>
       </div>
       <div className="h-[320px]">
         <ResponsiveContainer width="100%" height="100%">
@@ -292,6 +310,7 @@ function DriftChart({ alerts, baselines }: { alerts: DriftAlert[]; baselines: Dr
 }
 
 export function DriftMonitor({ onBack }: DriftMonitorProps) {
+  const { t } = useI18n();
   const [agentId, setAgentId] = useState('');
   const [severity, setSeverity] = useState<'all' | DriftSeverity>('all');
   const { data: alerts = [], isLoading: alertsLoading } = useDriftAlerts({
@@ -345,19 +364,16 @@ export function DriftMonitor({ onBack }: DriftMonitorProps) {
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Board
+            {t('common.backToBoard')}
           </Button>
           <div>
-            <h1 className="text-2xl font-bold">Behavioral Drift Monitor</h1>
-            <p className="text-sm text-muted-foreground">
-              Detects agent deviation across action frequency, duration, cost, tokens, risk, and
-              success rates.
-            </p>
+            <h1 className="text-2xl font-bold">{t('drift.pageTitle')}</h1>
+            <p className="text-sm text-muted-foreground">{t('drift.pageDescription')}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Input
-            placeholder="Agent ID"
+            placeholder={t('drift.agentIdPlaceholder')}
             value={agentId}
             onChange={(event) => setAgentId(event.target.value)}
             className="w-[180px]"
@@ -375,7 +391,7 @@ export function DriftMonitor({ onBack }: DriftMonitorProps) {
                 )}
                 onClick={() => setSeverity(level)}
               >
-                {level}
+                {t(`drift.${level}`)}
               </button>
             ))}
           </div>
@@ -383,22 +399,25 @@ export function DriftMonitor({ onBack }: DriftMonitorProps) {
             onClick={() => {
               if (!agentId.trim()) {
                 toast({
-                  title: 'Agent ID required',
-                  description: 'Enter an agent ID to run drift analysis.',
+                  title: t('drift.agentIdRequired'),
+                  description: t('drift.agentIdRequiredDescription'),
                 });
                 return;
               }
               analyzeMutation.mutate(agentId, {
                 onSuccess: (result) => {
                   toast({
-                    title: 'Drift analysis complete',
-                    description: `${result.alerts.length} alert${result.alerts.length === 1 ? '' : 's'} generated for ${result.agentId}.`,
+                    title: t('drift.analysisComplete'),
+                    description: t('drift.analysisCompleteDescription', {
+                      count: result.alerts.length,
+                      agentId: result.agentId,
+                    }),
                   });
                 },
                 onError: (error) => {
                   toast({
-                    title: 'Analysis failed',
-                    description: error instanceof Error ? error.message : 'Unknown error',
+                    title: t('drift.analysisFailed'),
+                    description: error instanceof Error ? error.message : t('common.unknownError'),
                     variant: 'destructive',
                   });
                 },
@@ -409,7 +428,7 @@ export function DriftMonitor({ onBack }: DriftMonitorProps) {
             <RefreshCw
               className={cn('mr-2 h-4 w-4', analyzeMutation.isPending && 'animate-spin')}
             />
-            Analyze Agent
+            {t('drift.analyzeAgent')}
           </Button>
         </div>
       </div>
@@ -418,26 +437,26 @@ export function DriftMonitor({ onBack }: DriftMonitorProps) {
         <div className="rounded-lg border bg-card p-4">
           <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
             <ShieldAlert className="h-4 w-4" />
-            Unacknowledged Critical
+            {t('drift.unacknowledgedCritical')}
           </div>
           <div className="text-3xl font-semibold">{topSummary.critical}</div>
         </div>
         <div className="rounded-lg border bg-card p-4">
           <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
             <AlertTriangle className="h-4 w-4" />
-            Active Warnings
+            {t('drift.activeWarnings')}
           </div>
           <div className="text-3xl font-semibold">{topSummary.warning}</div>
         </div>
         <div className="rounded-lg border bg-card p-4">
           <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
             <TrendingUp className="h-4 w-4" />
-            Latest Direction
+            {t('drift.latestDirection')}
           </div>
           <div className="text-xl font-semibold">
             {latestTrend
-              ? `${METRIC_LABELS[latestTrend.metric]} · ${TREND_LABELS[latestTrend.trend]}`
-              : `${topSummary.agents} agents tracked`}
+              ? `${getMetricLabel(latestTrend.metric, t)} · ${getTrendLabel(latestTrend.trend, t)}`
+              : t('drift.agentsTracked', { count: topSummary.agents })}
           </div>
         </div>
       </div>
@@ -446,8 +465,8 @@ export function DriftMonitor({ onBack }: DriftMonitorProps) {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Alerts</h2>
-          <Badge variant="outline">{sortedAlerts.length} total</Badge>
+          <h2 className="text-lg font-semibold">{t('drift.alerts')}</h2>
+          <Badge variant="outline">{t('drift.total', { count: sortedAlerts.length })}</Badge>
         </div>
         <AlertsTable
           alerts={sortedAlerts}
@@ -457,8 +476,8 @@ export function DriftMonitor({ onBack }: DriftMonitorProps) {
             acknowledgeMutation.mutate(id, {
               onError: (error) =>
                 toast({
-                  title: 'Failed to acknowledge alert',
-                  description: error instanceof Error ? error.message : 'Unknown error',
+                  title: t('drift.failedToAcknowledge'),
+                  description: error instanceof Error ? error.message : t('common.unknownError'),
                   variant: 'destructive',
                 }),
             })
@@ -468,7 +487,7 @@ export function DriftMonitor({ onBack }: DriftMonitorProps) {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Baselines</h2>
+          <h2 className="text-lg font-semibold">{t('drift.baselines')}</h2>
           <Button
             variant="outline"
             disabled={!agentId || resetMutation.isPending}
@@ -478,20 +497,23 @@ export function DriftMonitor({ onBack }: DriftMonitorProps) {
                 {
                   onSuccess: (result) =>
                     toast({
-                      title: 'Baselines reset',
-                      description: `${result.deleted} baseline file${result.deleted === 1 ? '' : 's'} removed.`,
+                      title: t('drift.baselinesReset'),
+                      description: t('drift.baselinesResetDescription', {
+                        count: result.deleted,
+                      }),
                     }),
                   onError: (error) =>
                     toast({
-                      title: 'Reset failed',
-                      description: error instanceof Error ? error.message : 'Unknown error',
+                      title: t('drift.resetFailed'),
+                      description:
+                        error instanceof Error ? error.message : t('common.unknownError'),
                       variant: 'destructive',
                     }),
                 }
               )
             }
           >
-            Reset Agent Baselines
+            {t('drift.resetAgentBaselines')}
           </Button>
         </div>
         <BaselineTable
@@ -504,13 +526,13 @@ export function DriftMonitor({ onBack }: DriftMonitorProps) {
               {
                 onSuccess: (result) =>
                   toast({
-                    title: 'Baseline reset',
-                    description: `${result.deleted} record${result.deleted === 1 ? '' : 's'} removed.`,
+                    title: t('drift.baselineReset'),
+                    description: t('drift.baselineResetDescription', { count: result.deleted }),
                   }),
                 onError: (error) =>
                   toast({
-                    title: 'Reset failed',
-                    description: error instanceof Error ? error.message : 'Unknown error',
+                    title: t('drift.resetFailed'),
+                    description: error instanceof Error ? error.message : t('common.unknownError'),
                     variant: 'destructive',
                   }),
               }

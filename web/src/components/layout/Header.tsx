@@ -30,6 +30,7 @@ import { useView } from '@/contexts/ViewContext';
 import { useBacklogCount } from '@/hooks/useBacklog';
 import { useTheme } from '@/hooks/useTheme';
 import { Badge } from '@/components/ui/badge';
+import { useI18n } from '@/contexts/I18nContext';
 
 export function Header() {
   const [createOpen, setCreateOpen] = useState(false);
@@ -42,7 +43,8 @@ export function Header() {
   const { setOpenCreateDialog, setOpenChatPanel } = useKeyboard();
   const { view, setView } = useView();
   const { data: backlogCount = 0 } = useBacklogCount();
-  const { theme, setTheme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
+  const { locale, toggleLocale, t } = useI18n();
 
   const openSecuritySettings = useCallback(() => {
     setSettingsTab('security');
@@ -55,14 +57,14 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card" role="banner">
-      <nav aria-label="Main navigation" className="container mx-auto px-4">
+      <nav aria-label={t('header.mainNavigation')} className="container mx-auto px-4">
         <div className="flex h-14 items-center justify-between">
           <div className="flex items-center gap-4">
             <button
               className="flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer"
               onClick={() => window.location.reload()}
-              aria-label="Refresh page"
-              title="Refresh page"
+              aria-label={t('header.refreshPage')}
+              title={t('header.refreshPage')}
             >
               <span className="text-xl" aria-hidden="true">
                 ⚖️
@@ -73,17 +75,21 @@ export function Header() {
             <WebSocketIndicator />
           </div>
 
-          <div className="flex items-center gap-2" role="toolbar" aria-label="Board actions">
+          <div
+            className="flex items-center gap-2"
+            role="toolbar"
+            aria-label={t('header.boardActions')}
+          >
             <Button variant="default" size="sm" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
-              New Task
+              {t('header.newTask')}
             </Button>
             <Button
               variant={view === 'activity' ? 'secondary' : 'ghost'}
               size="icon"
               onClick={() => setView(view === 'activity' ? 'board' : 'activity')}
-              aria-label="Activity"
-              title="Activity"
+              aria-label={t('header.activity')}
+              title={t('header.activity')}
             >
               <ListOrdered className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -91,8 +97,8 @@ export function Header() {
               variant={view === 'backlog' ? 'secondary' : 'ghost'}
               size="icon"
               onClick={() => setView(view === 'backlog' ? 'board' : 'backlog')}
-              aria-label="Backlog"
-              title="Backlog"
+              aria-label={t('header.backlog')}
+              title={t('header.backlog')}
               className="relative"
             >
               <Inbox className="h-4 w-4" aria-hidden="true" />
@@ -109,8 +115,8 @@ export function Header() {
               variant={view === 'archive' ? 'secondary' : 'ghost'}
               size="icon"
               onClick={() => setView(view === 'archive' ? 'board' : 'archive')}
-              aria-label="Archive"
-              title="Archive"
+              aria-label={t('header.archive')}
+              title={t('header.archive')}
             >
               <Archive className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -118,8 +124,8 @@ export function Header() {
               variant={view === 'templates' ? 'secondary' : 'ghost'}
               size="icon"
               onClick={() => setView(view === 'templates' ? 'board' : 'templates')}
-              aria-label="Templates"
-              title="Templates"
+              aria-label={t('header.templates')}
+              title={t('header.templates')}
             >
               <FileText className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -127,8 +133,8 @@ export function Header() {
               variant={view === 'workflows' ? 'secondary' : 'ghost'}
               size="icon"
               onClick={() => setView(view === 'workflows' ? 'board' : 'workflows')}
-              aria-label="Workflows"
-              title="Workflows"
+              aria-label={t('header.workflows')}
+              title={t('header.workflows')}
             >
               <Workflow className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -136,8 +142,8 @@ export function Header() {
               variant={view === 'drift' ? 'secondary' : 'ghost'}
               size="icon"
               onClick={() => setView(view === 'drift' ? 'board' : 'drift')}
-              aria-label="Drift Monitor"
-              title="Drift Monitor"
+              aria-label={t('header.driftMonitor')}
+              title={t('header.driftMonitor')}
             >
               <Activity className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -145,8 +151,8 @@ export function Header() {
               variant={view === 'decisions' ? 'secondary' : 'ghost'}
               size="icon"
               onClick={() => setView(view === 'decisions' ? 'board' : 'decisions')}
-              aria-label="Decisions"
-              title="Decision Audit Trail"
+              aria-label={t('header.decisions')}
+              title={t('header.decisionAuditTrail')}
             >
               <GitBranch className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -154,8 +160,8 @@ export function Header() {
               variant={view === 'scoring' ? 'secondary' : 'ghost'}
               size="icon"
               onClick={() => setView(view === 'scoring' ? 'board' : 'scoring')}
-              aria-label="Scoring"
-              title="Scoring"
+              aria-label={t('header.scoring')}
+              title={t('header.scoring')}
             >
               <Scale className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -163,8 +169,8 @@ export function Header() {
               variant={view === 'policies' ? 'secondary' : 'ghost'}
               size="icon"
               onClick={() => setView(view === 'policies' ? 'board' : 'policies')}
-              aria-label="Policies"
-              title="Policies"
+              aria-label={t('header.policies')}
+              title={t('header.policies')}
             >
               <ShieldAlert className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -172,8 +178,8 @@ export function Header() {
               variant="ghost"
               size="icon"
               onClick={() => setSquadChatOpen(true)}
-              aria-label="Squad Chat"
-              title="Squad Chat — Agent communication"
+              aria-label={t('header.squadChat')}
+              title={t('header.squadChatDescription')}
             >
               <Users className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -181,23 +187,39 @@ export function Header() {
               variant="ghost"
               size="icon"
               onClick={() => setSettingsOpen(true)}
-              aria-label="Settings"
-              title="Settings"
+              aria-label={t('header.settings')}
+              title={t('header.settings')}
             >
               <Settings className="h-4 w-4" aria-hidden="true" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              aria-label="Toggle theme"
-              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={toggleTheme}
+              aria-label={t('header.toggleTheme')}
+              title={
+                theme === 'dark' ? t('header.switchToLightMode') : t('header.switchToDarkMode')
+              }
             >
               {theme === 'light' ? (
                 <Moon className="h-4 w-4" aria-hidden="true" />
               ) : (
                 <Sun className="h-4 w-4" aria-hidden="true" />
               )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleLocale}
+              aria-label={
+                locale === 'zh-CN' ? t('header.switchToEnglish') : t('header.switchToChinese')
+              }
+              title={locale === 'zh-CN' ? t('header.switchToEnglish') : t('header.switchToChinese')}
+              className="px-2 text-xs font-medium"
+            >
+              {locale === 'zh-CN'
+                ? t('header.languageButtonEnglish')
+                : t('header.languageButtonChinese')}
             </Button>
             <UserMenu onOpenSecuritySettings={openSecuritySettings} />
             <Button
@@ -206,8 +228,8 @@ export function Header() {
               onClick={() =>
                 window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))
               }
-              aria-label="Command palette"
-              title="Command palette (⌘K)"
+              aria-label={t('header.commandPalette')}
+              title={t('header.commandPaletteShortcut')}
               className="gap-1.5 text-muted-foreground"
             >
               <Search className="h-4 w-4" aria-hidden="true" />

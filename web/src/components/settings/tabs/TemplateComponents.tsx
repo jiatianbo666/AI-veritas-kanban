@@ -21,17 +21,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import {
-  useCreateTemplate,
-  useDeleteTemplate,
-  type TaskTemplate,
-} from '@/hooks/useTemplates';
+import { useCreateTemplate, useDeleteTemplate, type TaskTemplate } from '@/hooks/useTemplates';
 import { useTaskTypesManager, getTypeIcon } from '@/hooks/useTaskTypes';
 import { Trash2, FileText } from 'lucide-react';
 import type { TaskPriority, AgentType } from '@veritas-kanban/shared';
 import { TEMPLATE_CATEGORIES, getCategoryIcon, getCategoryLabel } from '@/lib/template-categories';
+import { useI18n } from '@/contexts/I18nContext';
 
 export function AddTemplateForm({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<string>('');
@@ -63,34 +61,50 @@ export function AddTemplateForm({ onClose }: { onClose: () => void }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 border rounded-lg p-4 bg-muted/30">
-      <div className="flex items-center gap-2 text-sm font-medium"><FileText className="h-4 w-4" /> Add Template</div>
+      <div className="flex items-center gap-2 text-sm font-medium">
+        <FileText className="h-4 w-4" /> {t('settings.manage.addTemplateTitle')}
+      </div>
       <div className="grid gap-3">
         <div className="grid grid-cols-2 gap-3">
           <div className="grid gap-2">
-            <Label>Name *</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Bug Fix" />
+            <Label>{t('settings.manage.templateName')}</Label>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('settings.manage.templateNamePlaceholder')}
+            />
           </div>
           <div className="grid gap-2">
-            <Label>Description</Label>
-            <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g., Template for bug fixes" />
+            <Label>{t('settings.manage.templateDescription')}</Label>
+            <Input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={t('settings.manage.templateDescriptionPlaceholder')}
+            />
           </div>
         </div>
         <div className="grid gap-2">
-          <Label>Category</Label>
+          <Label>{t('settings.manage.category')}</Label>
           <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger><SelectValue placeholder="Select category..." /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue placeholder={t('settings.manage.selectCategory')} />
+            </SelectTrigger>
             <SelectContent>
               {Object.entries(TEMPLATE_CATEGORIES).map(([key, { label, icon }]) => (
-                <SelectItem key={key} value={key}>{icon} {label}</SelectItem>
+                <SelectItem key={key} value={key}>
+                  {icon} {label}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="grid gap-2">
-            <Label>Default Type</Label>
+            <Label>{t('settings.manage.defaultType')}</Label>
             <Select value={type} onValueChange={setType}>
-              <SelectTrigger><SelectValue placeholder="Any" /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue placeholder={t('settings.manage.any')} />
+              </SelectTrigger>
               <SelectContent>
                 {taskTypes.map((taskType) => {
                   const IconComponent = getTypeIcon(taskType.icon);
@@ -107,26 +121,34 @@ export function AddTemplateForm({ onClose }: { onClose: () => void }) {
             </Select>
           </div>
           <div className="grid gap-2">
-            <Label>Default Priority</Label>
+            <Label>{t('settings.manage.defaultPriority')}</Label>
             <Select value={priority} onValueChange={(v) => setPriority(v as TaskPriority)}>
-              <SelectTrigger><SelectValue placeholder="Any" /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue placeholder={t('settings.manage.any')} />
+              </SelectTrigger>
               <SelectContent>
-                <SelectItem value="low">Low</SelectItem>
-                <SelectItem value="medium">Medium</SelectItem>
-                <SelectItem value="high">High</SelectItem>
+                <SelectItem value="low">{t('settings.manage.low')}</SelectItem>
+                <SelectItem value="medium">{t('settings.manage.medium')}</SelectItem>
+                <SelectItem value="high">{t('settings.manage.high')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="grid gap-2">
-            <Label>Default Project</Label>
-            <Input value={project} onChange={(e) => setProject(e.target.value)} placeholder="e.g., rubicon" />
+            <Label>{t('settings.manage.defaultProject')}</Label>
+            <Input
+              value={project}
+              onChange={(e) => setProject(e.target.value)}
+              placeholder={t('settings.manage.projectPlaceholder')}
+            />
           </div>
           <div className="grid gap-2">
-            <Label>Preferred Agent</Label>
+            <Label>{t('settings.manage.preferredAgent')}</Label>
             <Select value={agent} onValueChange={(v) => setAgent(v as AgentType)}>
-              <SelectTrigger><SelectValue placeholder="Any" /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue placeholder={t('settings.manage.any')} />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="claude-code">Claude Code</SelectItem>
                 <SelectItem value="amp">Amp</SelectItem>
@@ -138,14 +160,23 @@ export function AddTemplateForm({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <div className="grid gap-2">
-          <Label>Description Template</Label>
-          <Textarea value={descriptionTemplate} onChange={(e) => setDescriptionTemplate(e.target.value)} placeholder="Pre-filled description text..." rows={2} />
+          <Label>{t('settings.manage.descriptionTemplateLabel')}</Label>
+          <Textarea
+            value={descriptionTemplate}
+            onChange={(e) => setDescriptionTemplate(e.target.value)}
+            placeholder={t('settings.manage.descriptionTemplatePlaceholder')}
+            rows={2}
+          />
         </div>
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={onClose}>
+          {t('common.cancel')}
+        </Button>
         <Button type="submit" disabled={!name.trim() || createTemplate.isPending}>
-          {createTemplate.isPending ? 'Creating...' : 'Create Template'}
+          {createTemplate.isPending
+            ? t('settings.manage.creatingTemplate')
+            : t('settings.manage.createTemplate')}
         </Button>
       </div>
     </form>
@@ -153,6 +184,7 @@ export function AddTemplateForm({ onClose }: { onClose: () => void }) {
 }
 
 export function TemplateItem({ template }: { template: TaskTemplate }) {
+  const { t } = useI18n();
   const deleteTemplate = useDeleteTemplate();
   return (
     <div className="flex items-center justify-between py-2 px-3 rounded-md border bg-card">
@@ -168,7 +200,14 @@ export function TemplateItem({ template }: { template: TaskTemplate }) {
             )}
           </div>
           <div className="text-xs text-muted-foreground">
-            {[template.taskDefaults.type, template.taskDefaults.priority, template.taskDefaults.project, template.taskDefaults.agent].filter(Boolean).join(' • ') || 'No defaults'}
+            {[
+              template.taskDefaults.type,
+              template.taskDefaults.priority,
+              template.taskDefaults.project,
+              template.taskDefaults.agent,
+            ]
+              .filter(Boolean)
+              .join(' • ') || t('settings.manage.noDefaults')}
           </div>
         </div>
       </div>
@@ -180,12 +219,19 @@ export function TemplateItem({ template }: { template: TaskTemplate }) {
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete template?</AlertDialogTitle>
-            <AlertDialogDescription>This will delete "{template.name}".</AlertDialogDescription>
+            <AlertDialogTitle>{t('settings.manage.deleteTemplateTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('settings.manage.deleteTemplateDescription', { name: template.name })}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deleteTemplate.mutate(template.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deleteTemplate.mutate(template.id)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {t('common.delete')}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -13,6 +13,7 @@ import {
 import { useTrends, type TrendsPeriod, formatShortDate } from '@/hooks/useTrends';
 import { formatDuration } from '@/hooks/useMetrics';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useI18n } from '@/contexts/I18nContext';
 interface TrendsChartsProps {
   project?: string;
 }
@@ -61,6 +62,7 @@ function CustomTooltip({
 // Runs per day bar chart
 function TaskActivityChart({
   data,
+  t,
 }: {
   data: Array<{
     date: string;
@@ -68,12 +70,13 @@ function TaskActivityChart({
     statusChanges?: number;
     tasksArchived?: number;
   }>;
+  t: (key: string) => string;
 }) {
   const chartData = data.map((d) => ({
     label: formatShortDate(d.date),
-    Created: d.tasksCreated || 0,
-    'Status Changes': d.statusChanges || 0,
-    Archived: d.tasksArchived || 0,
+    created: d.tasksCreated || 0,
+    statusChanges: d.statusChanges || 0,
+    archived: d.tasksArchived || 0,
   }));
 
   return (
@@ -97,27 +100,30 @@ function TaskActivityChart({
           <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" />
           <Area
             type="monotone"
-            dataKey="Created"
+            dataKey="created"
             stackId="1"
             stroke={COLORS.success}
             fill={COLORS.success}
             fillOpacity={0.6}
+            name={t('dashboard.created')}
           />
           <Area
             type="monotone"
-            dataKey="Status Changes"
+            dataKey="statusChanges"
             stackId="1"
             stroke={COLORS.input}
             fill={COLORS.input}
             fillOpacity={0.6}
+            name={t('dashboard.statusChanges')}
           />
           <Area
             type="monotone"
-            dataKey="Archived"
+            dataKey="archived"
             stackId="1"
             stroke={COLORS.duration}
             fill={COLORS.duration}
             fillOpacity={0.6}
+            name={t('dashboard.archived')}
           />
         </AreaChart>
       </ResponsiveContainer>
@@ -128,8 +134,10 @@ function TaskActivityChart({
 // Token usage stacked area chart
 function TokensChart({
   data,
+  t,
 }: {
   data: Array<{ date: string; inputTokens: number; outputTokens: number }>;
+  t: (key: string) => string;
 }) {
   const chartData = data.map((d) => ({
     ...d,
@@ -165,7 +173,7 @@ function TokensChart({
             stroke={COLORS.input}
             fill={COLORS.input}
             fillOpacity={0.6}
-            name="Input"
+            name={t('dashboard.input')}
           />
           <Area
             type="monotone"
@@ -174,7 +182,7 @@ function TokensChart({
             stroke={COLORS.output}
             fill={COLORS.output}
             fillOpacity={0.6}
-            name="Output"
+            name={t('dashboard.output')}
           />
         </AreaChart>
       </ResponsiveContainer>
@@ -183,7 +191,13 @@ function TokensChart({
 }
 
 // Average duration trend line chart
-function DurationChart({ data }: { data: Array<{ date: string; avgDurationMs: number }> }) {
+function DurationChart({
+  data,
+  t,
+}: {
+  data: Array<{ date: string; avgDurationMs: number }>;
+  t: (key: string) => string;
+}) {
   const chartData = data.map((d) => ({
     ...d,
     label: formatShortDate(d.date),
@@ -220,7 +234,7 @@ function DurationChart({ data }: { data: Array<{ date: string; avgDurationMs: nu
             strokeWidth={2}
             dot={{ fill: COLORS.duration, strokeWidth: 0, r: 3 }}
             activeDot={{ r: 5 }}
-            name="Avg Duration"
+            name={t('dashboard.avgDuration')}
           />
         </LineChart>
       </ResponsiveContainer>
@@ -250,11 +264,14 @@ function ChartCard({
 }
 
 export function TrendsCharts({ project }: TrendsChartsProps) {
+  const { t } = useI18n();
   const period: TrendsPeriod = '7d';
   const { data, isLoading, error } = useTrends(period, project);
 
   if (error) {
-    return <div className="p-4 text-center text-destructive">Failed to load trends data</div>;
+    return (
+      <div className="p-4 text-center text-destructive">{t('dashboard.failedToLoadTrends')}</div>
+    );
   }
 
   // Check if we have any data with runs
@@ -263,7 +280,9 @@ export function TrendsCharts({ project }: TrendsChartsProps) {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <h3 className="text-sm font-medium text-muted-foreground">Historical Trends</h3>
+      <h3 className="text-sm font-medium text-muted-foreground">
+        {t('dashboard.historicalTrends')}
+      </h3>
 
       {/* Charts grid - 2x2 on larger screens, stacked on mobile */}
       {isLoading ? (
@@ -274,24 +293,24 @@ export function TrendsCharts({ project }: TrendsChartsProps) {
         </div>
       ) : !hasData ? (
         <div className="rounded-lg border bg-card p-8 text-center text-muted-foreground">
-          <p>No telemetry data available for the selected period.</p>
-          <p className="text-sm mt-2">Run some tasks to see historical trends.</p>
+          <p>{t('dashboard.noTelemetrySelectedPeriod')}</p>
+          <p className="text-sm mt-2">{t('dashboard.runTasksToSeeTrends')}</p>
         </div>
       ) : (
         <div className="space-y-4">
           {/* Task Activity full width */}
-          <ChartCard title="Task Activity per Day">
-            <TaskActivityChart data={data!.daily} />
+          <ChartCard title={t('dashboard.taskActivityPerDay')}>
+            <TaskActivityChart data={data!.daily} t={t} />
           </ChartCard>
 
           {/* Other charts in 2-col grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <ChartCard title="Token Usage">
-              <TokensChart data={data!.daily} />
+            <ChartCard title={t('dashboard.tokenUsage')}>
+              <TokensChart data={data!.daily} t={t} />
             </ChartCard>
 
-            <ChartCard title="Average Run Duration">
-              <DurationChart data={data!.daily} />
+            <ChartCard title={t('dashboard.averageRunDuration')}>
+              <DurationChart data={data!.daily} t={t} />
             </ChartCard>
           </div>
         </div>

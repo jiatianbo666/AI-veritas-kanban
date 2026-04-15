@@ -12,17 +12,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import {
-  CheckCircle,
-  XCircle,
-  RefreshCcw,
-  MessageSquare,
-  GitMerge,
-  Loader2,
-} from 'lucide-react';
+import { CheckCircle, XCircle, RefreshCcw, MessageSquare, GitMerge, Loader2 } from 'lucide-react';
 import { useMergeWorktree } from '@/hooks/useWorktree';
 import type { Task, ReviewDecision, ReviewState } from '@veritas-kanban/shared';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface ReviewPanelProps {
   task: Task;
@@ -30,25 +24,8 @@ interface ReviewPanelProps {
   onMergeComplete?: () => void;
 }
 
-const decisionStyles: Record<ReviewDecision, { icon: React.ReactNode; label: string; className: string }> = {
-  'approved': {
-    icon: <CheckCircle className="h-4 w-4" />,
-    label: 'Approved',
-    className: 'bg-green-500/10 text-green-600 border-green-500/30',
-  },
-  'changes-requested': {
-    icon: <RefreshCcw className="h-4 w-4" />,
-    label: 'Changes Requested',
-    className: 'bg-amber-500/10 text-amber-600 border-amber-500/30',
-  },
-  'rejected': {
-    icon: <XCircle className="h-4 w-4" />,
-    label: 'Rejected',
-    className: 'bg-red-500/10 text-red-600 border-red-500/30',
-  },
-};
-
 export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProps) {
+  const { t } = useI18n();
   const [showSummary, setShowSummary] = useState(false);
   const [summary, setSummary] = useState('');
   const [pendingDecision, setPendingDecision] = useState<ReviewDecision | null>(null);
@@ -58,6 +35,26 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
   const comments = task.reviewComments || [];
   const currentReview = task.review;
   const isApproved = currentReview?.decision === 'approved';
+  const decisionStyles: Record<
+    ReviewDecision,
+    { icon: React.ReactNode; label: string; className: string }
+  > = {
+    approved: {
+      icon: <CheckCircle className="h-4 w-4" />,
+      label: t('task.reviewPanel.approved'),
+      className: 'bg-green-500/10 text-green-600 border-green-500/30',
+    },
+    'changes-requested': {
+      icon: <RefreshCcw className="h-4 w-4" />,
+      label: t('task.reviewPanel.changesRequested'),
+      className: 'bg-amber-500/10 text-amber-600 border-amber-500/30',
+    },
+    rejected: {
+      icon: <XCircle className="h-4 w-4" />,
+      label: t('task.reviewPanel.rejected'),
+      className: 'bg-red-500/10 text-red-600 border-red-500/30',
+    },
+  };
 
   const handleDecision = (decision: ReviewDecision) => {
     if (decision === 'changes-requested' || decision === 'rejected') {
@@ -82,7 +79,7 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
   if (!hasWorktree) {
     return (
       <div className="text-center text-muted-foreground py-8">
-        Start a worktree to enable code review
+        {t('task.reviewPanel.enableReview')}
       </div>
     );
   }
@@ -99,21 +96,15 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
         >
           {decisionStyles[currentReview.decision].icon}
           <div className="flex-1">
-            <div className="font-medium">
-              {decisionStyles[currentReview.decision].label}
-            </div>
+            <div className="font-medium">{decisionStyles[currentReview.decision].label}</div>
             {currentReview.decidedAt && (
               <div className="text-xs opacity-75">
                 {new Date(currentReview.decidedAt).toLocaleString()}
               </div>
             )}
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onReview({})}
-          >
-            Clear
+          <Button variant="ghost" size="sm" onClick={() => onReview({})}>
+            {t('task.reviewPanel.clear')}
           </Button>
         </div>
       )}
@@ -128,31 +119,37 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
       {isApproved && hasWorktree && (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button className="w-full bg-green-600 hover:bg-green-700" disabled={mergeWorktree.isPending}>
+            <Button
+              className="w-full bg-green-600 hover:bg-green-700"
+              disabled={mergeWorktree.isPending}
+            >
               {mergeWorktree.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Merging...
+                  {t('task.reviewPanel.merging')}
                 </>
               ) : (
                 <>
                   <GitMerge className="h-4 w-4 mr-2" />
-                  Merge & Close Task
+                  {t('task.reviewPanel.mergeAndCloseTask')}
                 </>
               )}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Merge changes to {task.git?.baseBranch || 'main'}?</AlertDialogTitle>
+              <AlertDialogTitle>
+                {t('task.reviewPanel.mergeChangesTo', { branch: task.git?.baseBranch || 'main' })}
+              </AlertDialogTitle>
               <AlertDialogDescription>
-                This will merge the branch <code className="px-1 bg-muted rounded">{task.git?.branch}</code> into{' '}
-                <code className="px-1 bg-muted rounded">{task.git?.baseBranch || 'main'}</code>,
-                delete the worktree, and mark this task as done.
+                {t('task.reviewPanel.mergeDescription', {
+                  source: task.git?.branch || '',
+                  target: task.git?.baseBranch || 'main',
+                })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => {
                   mergeWorktree.mutate(task.id, {
@@ -163,7 +160,7 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
                 }}
                 className="bg-green-600 hover:bg-green-700"
               >
-                Merge & Close
+                {t('task.reviewPanel.mergeAndClose')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -174,7 +171,7 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
       {comments.length > 0 && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <MessageSquare className="h-4 w-4" />
-          {comments.length} review comment{comments.length === 1 ? '' : 's'}
+          {t('task.reviewPanel.reviewComments', { count: comments.length })}
         </div>
       )}
 
@@ -186,8 +183,8 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
             onChange={(e) => setSummary(e.target.value)}
             placeholder={
               pendingDecision === 'rejected'
-                ? 'Explain why this is rejected...'
-                : 'Describe the changes needed...'
+                ? t('task.reviewPanel.rejectedPlaceholder')
+                : t('task.reviewPanel.changesRequestedPlaceholder')
             }
             rows={3}
           />
@@ -196,7 +193,9 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
               onClick={() => submitReview(pendingDecision, summary || undefined)}
               variant={pendingDecision === 'rejected' ? 'destructive' : 'default'}
             >
-              Submit {decisionStyles[pendingDecision].label}
+              {t('task.reviewPanel.submitDecision', {
+                label: decisionStyles[pendingDecision].label,
+              })}
             </Button>
             <Button
               variant="ghost"
@@ -206,7 +205,7 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
                 setPendingDecision(null);
               }}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
           </div>
         </div>
@@ -220,7 +219,7 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
             className="flex-1 bg-green-600 hover:bg-green-700"
           >
             <CheckCircle className="h-4 w-4 mr-2" />
-            Approve
+            {t('task.reviewPanel.approve')}
           </Button>
           <Button
             onClick={() => handleDecision('changes-requested')}
@@ -228,7 +227,7 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
             className="flex-1"
           >
             <RefreshCcw className="h-4 w-4 mr-2" />
-            Request Changes
+            {t('task.reviewPanel.requestChanges')}
           </Button>
           <Button
             onClick={() => handleDecision('rejected')}
@@ -236,7 +235,7 @@ export function ReviewPanel({ task, onReview, onMergeComplete }: ReviewPanelProp
             className="flex-1"
           >
             <XCircle className="h-4 w-4 mr-2" />
-            Reject
+            {t('task.reviewPanel.reject')}
           </Button>
         </div>
       )}

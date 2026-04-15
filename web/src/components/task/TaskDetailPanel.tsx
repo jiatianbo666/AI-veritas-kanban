@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import type { Task, ReviewComment, ReviewState } from '@veritas-kanban/shared';
 import { useAddObservation, useDeleteObservation } from '@/hooks/useTasks';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface TaskDetailPanelProps {
   task: Task | null;
@@ -56,6 +57,7 @@ export function TaskDetailPanel({
 }: TaskDetailPanelProps) {
   const { data: taskTypes = [] } = useTaskTypes();
   const { settings: featureSettings } = useFeatureSettings();
+  const { t } = useI18n();
   const taskSettings = featureSettings.tasks;
   const agentSettings = featureSettings.agents;
   const { localTask, updateField, isDirty } = useDebouncedSave(task);
@@ -96,15 +98,17 @@ export function TaskDetailPanel({
         <SheetHeader className="space-y-1 flex-shrink-0">
           <div className="flex items-center gap-2 text-muted-foreground">
             {TypeIconComponent && <TypeIconComponent className="h-4 w-4" />}
-            <span className="text-xs uppercase tracking-wide">{typeLabel} Task</span>
+            <span className="text-xs uppercase tracking-wide">
+              {t('task.detailPanel.taskType', { type: typeLabel })}
+            </span>
             {readOnly && (
               <Badge variant="secondary" className="flex items-center gap-1 ml-auto">
                 <Archive className="h-3 w-3" />
-                Archived
+                {t('task.detailPanel.archived')}
               </Badge>
             )}
             {!readOnly && isDirty && (
-              <span className="text-xs text-amber-500 ml-auto">Saving...</span>
+              <span className="text-xs text-amber-500 ml-auto">{t('task.detailPanel.saving')}</span>
             )}
           </div>
           <SheetTitle className="pr-8">
@@ -115,8 +119,8 @@ export function TaskDetailPanel({
                 value={localTask.title}
                 onChange={(e) => updateField('title', e.target.value)}
                 className="text-xl font-semibold border-0 px-0 focus-visible:ring-0 bg-transparent"
-                placeholder="Task title..."
-                aria-label="Task title"
+                placeholder={t('task.detailPanel.taskTitlePlaceholder')}
+                aria-label={t('task.detailPanel.taskTitlePlaceholder')}
               />
             )}
           </SheetTitle>
@@ -131,7 +135,7 @@ export function TaskDetailPanel({
             className="flex items-center justify-center gap-1 w-full"
           >
             <MessageSquare className="h-3 w-3" />
-            Chat
+            {t('common.chat')}
           </Button>
           {!readOnly ? (
             <>
@@ -142,7 +146,7 @@ export function TaskDetailPanel({
                 className="flex items-center justify-center gap-1 w-full"
               >
                 <FileCode className="h-3 w-3" />
-                Template
+                {t('common.template')}
               </Button>
               <Button
                 variant="outline"
@@ -151,7 +155,7 @@ export function TaskDetailPanel({
                 className="flex items-center justify-center gap-1 w-full"
               >
                 <Workflow className="h-3 w-3" />
-                Workflow
+                {t('common.workflow')}
               </Button>
             </>
           ) : (
@@ -168,7 +172,7 @@ export function TaskDetailPanel({
               className="flex items-center justify-center gap-1 w-full col-span-2"
             >
               <Monitor className="h-3 w-3" />
-              Preview
+              {t('common.preview')}
             </Button>
           )}
         </div>
@@ -181,30 +185,30 @@ export function TaskDetailPanel({
           <TabsList
             className={`grid w-full flex-shrink-0 ${isCodeTask ? (taskSettings.enableAttachments ? 'grid-cols-9' : 'grid-cols-8') : taskSettings.enableAttachments ? 'grid-cols-5' : 'grid-cols-4'}`}
           >
-            <TabsTrigger value="details">Details</TabsTrigger>
+            <TabsTrigger value="details">{t('common.details')}</TabsTrigger>
             <TabsTrigger value="progress" className="flex items-center gap-1">
               <NotebookPen className="h-3 w-3" />
-              Progress
+              {t('common.progress')}
             </TabsTrigger>
             <TabsTrigger value="observations" className="flex items-center gap-1">
               <Eye className="h-3 w-3" />
-              Observations
+              {t('common.observations')}
             </TabsTrigger>
             {taskSettings.enableAttachments && (
               <TabsTrigger value="attachments" className="flex items-center gap-1">
                 <Paperclip className="h-3 w-3" />
-                Attachments
+                {t('common.attachments')}
               </TabsTrigger>
             )}
             {isCodeTask && (
               <>
                 <TabsTrigger value="git" className="flex items-center gap-1">
                   <GitBranch className="h-3 w-3" />
-                  Git
+                  {t('common.git')}
                 </TabsTrigger>
                 <TabsTrigger value="agent" className="flex items-center gap-1">
                   <Bot className="h-3 w-3" />
-                  Agent
+                  {t('common.agent')}
                 </TabsTrigger>
                 <TabsTrigger
                   value="changes"
@@ -212,17 +216,17 @@ export function TaskDetailPanel({
                   className="flex items-center gap-1"
                 >
                   <FileDiff className="h-3 w-3" />
-                  Changes
+                  {t('common.changes')}
                 </TabsTrigger>
                 <TabsTrigger value="review" className="flex items-center gap-1">
                   <ClipboardCheck className="h-3 w-3" />
-                  Review
+                  {t('common.review')}
                 </TabsTrigger>
               </>
             )}
             <TabsTrigger value="metrics" className="flex items-center gap-1">
               <BarChart3 className="h-3 w-3" />
-              Metrics
+              {t('common.metrics')}
             </TabsTrigger>
           </TabsList>
 
@@ -240,14 +244,14 @@ export function TaskDetailPanel({
 
             {/* Progress Tab */}
             <TabsContent value="progress" className="mt-0">
-              <FeatureErrorBoundary fallbackTitle="Progress section failed to load">
+              <FeatureErrorBoundary fallbackTitle={t('task.detailPanel.progressSectionFailed')}>
                 <ProgressTab task={localTask} />
               </FeatureErrorBoundary>
             </TabsContent>
 
             {/* Observations Tab */}
             <TabsContent value="observations" className="mt-0">
-              <FeatureErrorBoundary fallbackTitle="Observations section failed to load">
+              <FeatureErrorBoundary fallbackTitle={t('task.detailPanel.observationsSectionFailed')}>
                 <ObservationsSection
                   task={localTask}
                   onAddObservation={async (data) => {
@@ -266,7 +270,9 @@ export function TaskDetailPanel({
             {/* Attachments Tab */}
             {taskSettings.enableAttachments && (
               <TabsContent value="attachments" className="mt-0">
-                <FeatureErrorBoundary fallbackTitle="Attachments section failed to load">
+                <FeatureErrorBoundary
+                  fallbackTitle={t('task.detailPanel.attachmentsSectionFailed')}
+                >
                   <AttachmentsSection task={localTask} />
                 </FeatureErrorBoundary>
               </TabsContent>
@@ -275,7 +281,7 @@ export function TaskDetailPanel({
             {/* Git Tab */}
             {isCodeTask && (
               <TabsContent value="git" className="mt-0">
-                <FeatureErrorBoundary fallbackTitle="Git section failed to load">
+                <FeatureErrorBoundary fallbackTitle={t('task.detailPanel.gitSectionFailed')}>
                   <GitSection
                     task={localTask}
                     onGitChange={(git) => updateField('git', git as Task['git'])}
@@ -287,7 +293,7 @@ export function TaskDetailPanel({
             {/* Agent Tab */}
             {isCodeTask && (
               <TabsContent value="agent" className="mt-0">
-                <FeatureErrorBoundary fallbackTitle="Agent panel failed to load">
+                <FeatureErrorBoundary fallbackTitle={t('task.detailPanel.agentSectionFailed')}>
                   <AgentPanel task={localTask} />
                 </FeatureErrorBoundary>
               </TabsContent>
@@ -296,7 +302,7 @@ export function TaskDetailPanel({
             {/* Changes Tab */}
             {isCodeTask && hasWorktree && (
               <TabsContent value="changes" className="mt-0">
-                <FeatureErrorBoundary fallbackTitle="Changes viewer failed to load">
+                <FeatureErrorBoundary fallbackTitle={t('task.detailPanel.changesSectionFailed')}>
                   <DiffViewer
                     task={localTask}
                     onAddComment={(comment: ReviewComment) => {
@@ -320,7 +326,7 @@ export function TaskDetailPanel({
             {/* Review Tab */}
             {isCodeTask && (
               <TabsContent value="review" className="mt-0">
-                <FeatureErrorBoundary fallbackTitle="Review panel failed to load">
+                <FeatureErrorBoundary fallbackTitle={t('task.detailPanel.reviewSectionFailed')}>
                   <ReviewPanel
                     task={localTask}
                     onReview={(review: ReviewState) => {
@@ -334,7 +340,7 @@ export function TaskDetailPanel({
 
             {/* Metrics Tab */}
             <TabsContent value="metrics" className="mt-0">
-              <FeatureErrorBoundary fallbackTitle="Metrics panel failed to load">
+              <FeatureErrorBoundary fallbackTitle={t('task.detailPanel.metricsSectionFailed')}>
                 <TaskMetricsPanel task={localTask} />
               </FeatureErrorBoundary>
             </TabsContent>

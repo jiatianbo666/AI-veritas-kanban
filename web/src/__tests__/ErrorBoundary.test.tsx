@@ -1,7 +1,6 @@
 /**
  * @vitest-environment jsdom
  */
-import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { ErrorBoundary } from '../components/shared/ErrorBoundary';
@@ -31,6 +30,12 @@ afterEach(() => {
 // ── Tests ────────────────────────────────────────────────────
 
 describe('ErrorBoundary', () => {
+  const sectionTitle = /This section encountered an error|此区域发生错误/;
+  const pageTitle = /Something went wrong|出了点问题/;
+  const widgetTitle = /Failed to render|渲染失败/;
+  const retryLabel = /Retry|重试/;
+  const reloadLabel = /Reload|重新加载/;
+
   // 1. Children render normally when no error
   it('renders children when there is no error', () => {
     render(
@@ -50,8 +55,8 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
 
-    expect(screen.getByText('This section encountered an error')).toBeDefined();
-    expect(screen.getByText('Retry')).toBeDefined();
+    expect(screen.getByText(sectionTitle)).toBeDefined();
+    expect(screen.getByRole('button', { name: retryLabel })).toBeDefined();
   });
 
   // 3. Page-level fallback
@@ -62,8 +67,8 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
 
-    expect(screen.getByText('Something went wrong')).toBeDefined();
-    expect(screen.getByText('Reload')).toBeDefined();
+    expect(screen.getByText(pageTitle)).toBeDefined();
+    expect(screen.getByText(reloadLabel)).toBeDefined();
   });
 
   // 4. Widget-level fallback
@@ -74,8 +79,8 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
 
-    expect(screen.getByText('Failed to render')).toBeDefined();
-    expect(screen.getByText('Retry')).toBeDefined();
+    expect(screen.getByText(widgetTitle)).toBeDefined();
+    expect(screen.getByRole('button', { name: retryLabel })).toBeDefined();
   });
 
   // 5. Retry resets the boundary
@@ -96,11 +101,11 @@ describe('ErrorBoundary', () => {
     );
 
     // Should show fallback first
-    expect(screen.getByText('This section encountered an error')).toBeDefined();
+    expect(screen.getByText(sectionTitle)).toBeDefined();
 
     // Fix the child, then retry
     shouldThrow = false;
-    fireEvent.click(screen.getByText('Retry'));
+    fireEvent.click(screen.getByRole('button', { name: retryLabel }));
 
     // Should now render the child
     expect(screen.getByText('Recovered!')).toBeDefined();
@@ -123,10 +128,10 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
 
-    expect(screen.getByText('Failed to render')).toBeDefined();
+    expect(screen.getByText(widgetTitle)).toBeDefined();
 
     shouldThrow = false;
-    fireEvent.click(screen.getByText('Retry'));
+    fireEvent.click(screen.getByRole('button', { name: retryLabel }));
 
     expect(screen.getByText('Widget recovered')).toBeDefined();
   });
@@ -141,7 +146,7 @@ describe('ErrorBoundary', () => {
 
     expect(screen.getByText('Custom error UI')).toBeDefined();
     // Default section fallback should NOT show
-    expect(screen.queryByText('This section encountered an error')).toBeNull();
+    expect(screen.queryByText(sectionTitle)).toBeNull();
   });
 
   // 8. onError callback fires
@@ -169,6 +174,6 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
 
-    expect(screen.getByText('This section encountered an error')).toBeDefined();
+    expect(screen.getByText(sectionTitle)).toBeDefined();
   });
 });

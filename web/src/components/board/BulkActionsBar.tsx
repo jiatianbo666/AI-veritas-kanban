@@ -18,6 +18,8 @@ import { useDeleteTask, useBulkUpdate, useBulkArchiveByIds } from '@/hooks/useTa
 import { useBulkDemote } from '@/hooks/useBacklog';
 import { cn } from '@/lib/utils';
 import type { Task, TaskStatus } from '@veritas-kanban/shared';
+import { useI18n } from '@/contexts/I18nContext';
+import { getBoardColumnTitle } from '@/lib/i18n';
 
 const STATUS_BUTTONS: { id: TaskStatus; label: string; color: string; activeColor: string }[] = [
   {
@@ -54,6 +56,7 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
   const { selectedIds, isSelecting, toggleSelecting, selectAll, toggleGroup, clearSelection } =
     useBulkActions();
   const { toast } = useToast();
+  const { locale, t } = useI18n();
 
   const bulkUpdate = useBulkUpdate();
   const deleteTask = useDeleteTask();
@@ -84,6 +87,14 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
   const allTaskIds = useMemo(() => tasks.map((t) => t.id), [tasks]);
   const selectedCount = selectedIds.size;
   const allSelected = selectedCount === allTaskIds.length && allTaskIds.length > 0;
+  const statusOptions = useMemo(
+    () =>
+      STATUS_BUTTONS.map((status) => ({
+        ...status,
+        label: getBoardColumnTitle(status.id, locale, status.label),
+      })),
+    [locale]
+  );
 
   const handleSelectAll = () => {
     if (allSelected) {
@@ -122,14 +133,18 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
       if (result.failed.length > 0) {
         toast({
           variant: 'default',
-          title: 'Partial Success',
-          description: `Moved ${result.updated.length} of ${ids.length} tasks. ${result.failed.length} failed.`,
+          title: t('board.partialSuccess'),
+          description: t('board.movedTasksWithTotal', {
+            updated: result.updated.length,
+            total: ids.length,
+            failed: result.failed.length,
+          }),
         });
       } else {
         toast({
           variant: 'default',
-          title: 'Success',
-          description: `Moved ${result.updated.length} task${result.updated.length !== 1 ? 's' : ''}.`,
+          title: t('board.moveSuccess'),
+          description: t('board.movedTasks', { count: result.updated.length }),
         });
       }
 
@@ -140,8 +155,10 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
       const gateDetail = err.details?.[0];
       toast({
         variant: 'destructive',
-        title: gateDetail ? `⚠️ Enforcement: ${gateDetail.code}` : 'Move Failed',
-        description: gateDetail?.message || 'Failed to move selected tasks.',
+        title: gateDetail
+          ? `⚠️ ${t('board.enforcement')}: ${gateDetail.code}`
+          : t('board.moveFailed'),
+        description: gateDetail?.message || t('board.moveFailed'),
         duration: gateDetail ? 10000 : 5000,
       });
     } finally {
@@ -159,29 +176,33 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
       if (result.failed.length > 0 && result.archived.length > 0) {
         toast({
           variant: 'default',
-          title: 'Partial Archive',
-          description: `Archived ${result.archived.length} of ${taskIds.length} tasks. ${result.failed.length} failed.`,
+          title: t('board.archivePartial'),
+          description: t('board.archivedTasksWithTotal', {
+            archived: result.archived.length,
+            total: taskIds.length,
+            failed: result.failed.length,
+          }),
         });
       } else if (result.failed.length > 0) {
         toast({
           variant: 'destructive',
-          title: 'Archive Failed',
-          description: `Failed to archive all ${taskIds.length} selected tasks.`,
+          title: t('board.archiveFailed'),
+          description: t('board.archiveFailed'),
         });
       } else {
         toast({
           variant: 'default',
-          title: 'Success',
-          description: `Archived ${result.archived.length} task${result.archived.length !== 1 ? 's' : ''}.`,
+          title: t('board.moveSuccess'),
+          description: t('board.archivedTasks', { count: result.archived.length }),
         });
       }
 
       clearSelection();
-    } catch (error) {
+    } catch {
       toast({
         variant: 'destructive',
-        title: 'Archive Failed',
-        description: 'Failed to archive selected tasks.',
+        title: t('board.archiveFailed'),
+        description: t('board.archiveFailed'),
       });
     } finally {
       setIsProcessing(false);
@@ -198,29 +219,33 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
       if (result.failed.length > 0 && result.demoted.length > 0) {
         toast({
           variant: 'default',
-          title: 'Partial Success',
-          description: `Moved ${result.demoted.length} of ${taskIds.length} tasks to backlog. ${result.failed.length} failed.`,
+          title: t('board.partialSuccess'),
+          description: t('board.movedToBacklogWithTotal', {
+            demoted: result.demoted.length,
+            total: taskIds.length,
+            failed: result.failed.length,
+          }),
         });
       } else if (result.failed.length > 0) {
         toast({
           variant: 'destructive',
-          title: 'Move Failed',
-          description: `Failed to move all ${taskIds.length} selected tasks.`,
+          title: t('board.moveToBacklogFailed'),
+          description: t('board.moveToBacklogFailed'),
         });
       } else {
         toast({
           variant: 'default',
-          title: 'Success',
-          description: `Moved ${result.demoted.length} task${result.demoted.length !== 1 ? 's' : ''} to backlog.`,
+          title: t('board.moveSuccess'),
+          description: t('board.movedToBacklog', { count: result.demoted.length }),
         });
       }
 
       clearSelection();
-    } catch (error) {
+    } catch {
       toast({
         variant: 'destructive',
-        title: 'Move Failed',
-        description: 'Failed to move selected tasks to backlog.',
+        title: t('board.moveToBacklogFailed'),
+        description: t('board.moveToBacklogFailed'),
       });
     } finally {
       setIsProcessing(false);
@@ -247,10 +272,15 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
       <div
         className="flex items-center justify-between gap-4 mb-4 p-3 rounded-lg bg-muted/50 border"
         role="toolbar"
-        aria-label="Bulk actions"
+        aria-label={t('board.bulkActions')}
       >
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={toggleSelecting}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleSelecting}
+            aria-label={t('board.cancelSelection')}
+          >
             <X className="h-4 w-4" />
           </Button>
 
@@ -258,14 +288,14 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
             variant="outline"
             size="sm"
             onClick={handleSelectAll}
-            aria-label={allSelected ? 'Deselect all tasks' : 'Select all tasks'}
+            aria-label={t('board.selectAll')}
           >
-            {allSelected ? 'Deselect All' : 'Select All'}
+            {t('board.selectAll')}
           </Button>
 
           {/* Status filter buttons */}
           <div className="flex items-center gap-1.5 ml-1">
-            {STATUS_BUTTONS.map(({ id, label, color, activeColor }) => {
+            {statusOptions.map(({ id, label, color, activeColor }) => {
               const count = taskIdsByStatus[id].length;
               if (count === 0) return null;
               const fullySelected = isStatusFullySelected(id);
@@ -280,7 +310,7 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
                     'text-xs h-7 px-2 border transition-colors',
                     fullySelected ? activeColor : partiallySelected ? `${color} opacity-70` : color
                   )}
-                  aria-label={`Select all ${label} tasks (${count})`}
+                  aria-label={t('board.selectAllTasksInColumn', { title: `${label} (${count})` })}
                   aria-pressed={fullySelected}
                 >
                   {label} ({count})
@@ -289,7 +319,9 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
             })}
           </div>
 
-          <span className="text-sm text-muted-foreground ml-1">{selectedCount} selected</span>
+          <span className="text-sm text-muted-foreground ml-1">
+            {t('board.selectedCount', { count: selectedCount })}
+          </span>
         </div>
 
         {selectedCount > 0 && (
@@ -305,16 +337,18 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
                   <ArrowRight className="h-4 w-4" />
                   <span>
                     {moveTarget
-                      ? (STATUS_BUTTONS.find((s) => s.id === moveTarget)?.label ?? 'Move to...')
-                      : 'Move to...'}
+                      ? (statusOptions.find((s) => s.id === moveTarget)?.label ??
+                        t('board.moveToStatus'))
+                      : t('board.moveToStatus')}
                   </span>
                 </div>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="todo">To Do</SelectItem>
-                <SelectItem value="in-progress">In Progress</SelectItem>
-                <SelectItem value="blocked">Blocked</SelectItem>
-                <SelectItem value="done">Done</SelectItem>
+                {statusOptions.map((status) => (
+                  <SelectItem key={status.id} value={status.id}>
+                    {status.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
 
@@ -326,7 +360,7 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
                 disabled={isProcessing}
               >
                 <ArrowRight className="h-4 w-4 mr-1" />
-                {isProcessing ? 'Moving...' : 'Move'}
+                {isProcessing ? t('board.processing') : t('board.moveToStatus')}
               </Button>
             )}
 
@@ -338,7 +372,7 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
               disabled={isProcessing}
             >
               <Inbox className="h-4 w-4 mr-1" />
-              To Backlog
+              {t('board.moveToBacklog')}
             </Button>
 
             {/* Archive */}
@@ -349,7 +383,7 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
               disabled={isProcessing}
             >
               <Archive className="h-4 w-4 mr-1" />
-              Archive
+              {t('common.archive')}
             </Button>
 
             {/* Delete */}
@@ -361,7 +395,7 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
               className="text-destructive hover:text-destructive"
             >
               <Trash2 className="h-4 w-4 mr-1" />
-              Delete
+              {t('common.delete')}
             </Button>
           </div>
         )}
@@ -370,21 +404,19 @@ export function BulkActionsBar({ tasks }: BulkActionsBarProps) {
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delete {selectedCount} task{selectedCount !== 1 ? 's' : ''}?
-            </AlertDialogTitle>
+            <AlertDialogTitle>{t('board.deleteTasksTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. The selected tasks will be permanently deleted.
+              {t('board.deleteTasksDescription', { count: selectedCount })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isProcessing}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isProcessing}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteSelected}
               disabled={isProcessing}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isProcessing ? 'Deleting...' : 'Delete'}
+              {isProcessing ? t('board.processing') : t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -16,26 +16,54 @@ import { api } from '@/lib/api';
 import type { RegisteredAgent } from '@/lib/api/agent';
 import { Clock, Cpu, Globe, Zap, CircleDot, ChevronDown, ChevronRight } from 'lucide-react';
 import { useState, useMemo } from 'react';
+import { useI18n } from '@/contexts/I18nContext';
 
 // ─── Helpers ─────────────────────────────────────────────────────
 
-function formatTimeAgo(timestamp: string): string {
+function formatTimeAgo(
+  timestamp: string,
+  t: (key: string, params?: Record<string, number>) => string
+): string {
   const date = new Date(timestamp);
   const now = new Date();
   const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
+  if (seconds < 60) return t('boardSidebar.justNow');
+  if (seconds < 3600) return t('boardSidebar.minutesAgo', { count: Math.floor(seconds / 60) });
+  if (seconds < 86400) return t('boardSidebar.hoursAgo', { count: Math.floor(seconds / 3600) });
+  return t('boardSidebar.daysAgo', { count: Math.floor(seconds / 86400) });
 }
 
-const STATUS_STYLES = {
-  online: { color: '#22c55e', bg: 'rgba(34, 197, 94, 0.12)', label: 'Online' },
-  busy: { color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.12)', label: 'Busy' },
-  idle: { color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.08)', label: 'Idle' },
-  offline: { color: '#6b7280', bg: 'rgba(107, 114, 128, 0.08)', label: 'Offline' },
-  error: { color: '#ef4444', bg: 'rgba(239, 68, 68, 0.12)', label: 'Error' },
-} as const;
+function getStatusStyles(t: (key: string) => string) {
+  return {
+    online: {
+      color: '#22c55e',
+      bg: 'rgba(34, 197, 94, 0.12)',
+      label: t('boardSidebar.statusLabels.online'),
+    },
+    busy: {
+      color: '#8b5cf6',
+      bg: 'rgba(139, 92, 246, 0.12)',
+      label: t('boardSidebar.statusLabels.busy'),
+    },
+    idle: {
+      color: '#3b82f6',
+      bg: 'rgba(59, 130, 246, 0.08)',
+      label: t('boardSidebar.statusLabels.idle'),
+    },
+    offline: {
+      color: '#6b7280',
+      bg: 'rgba(107, 114, 128, 0.08)',
+      label: t('boardSidebar.statusLabels.offline'),
+    },
+    error: {
+      color: '#ef4444',
+      bg: 'rgba(239, 68, 68, 0.12)',
+      label: t('boardSidebar.statusLabels.error'),
+    },
+  } as const;
+}
+
+type AgentStatusStyleKey = keyof ReturnType<typeof getStatusStyles>;
 
 // ─── Agent Card ──────────────────────────────────────────────────
 
@@ -54,9 +82,11 @@ function AgentCard({
   currentTaskId,
   onTaskClick,
 }: AgentCardProps) {
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
-  const effectiveStatus = isActive ? 'busy' : (agent.status as keyof typeof STATUS_STYLES);
-  const style = STATUS_STYLES[effectiveStatus] || STATUS_STYLES.offline;
+  const statusStyles = getStatusStyles(t);
+  const effectiveStatus = isActive ? 'busy' : (agent.status as AgentStatusStyleKey);
+  const style = statusStyles[effectiveStatus] || statusStyles.offline;
 
   return (
     <div
@@ -122,7 +152,7 @@ function AgentCard({
           {agent.capabilities && agent.capabilities.length > 0 && (
             <div>
               <div className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider mb-1">
-                Capabilities
+                {t('boardSidebar.capabilities')}
               </div>
               <div className="flex flex-wrap gap-1">
                 {agent.capabilities.map((cap) => (
@@ -149,7 +179,7 @@ function AgentCard({
           {agent.lastHeartbeat && (
             <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground/60">
               <Clock className="w-2.5 h-2.5" />
-              Heartbeat {formatTimeAgo(agent.lastHeartbeat)}
+              {t('boardSidebar.heartbeat')} {formatTimeAgo(agent.lastHeartbeat, t)}
             </div>
           )}
         </div>
@@ -165,6 +195,7 @@ interface MultiAgentPanelProps {
 }
 
 export function MultiAgentPanel({ onTaskClick }: MultiAgentPanelProps) {
+  const { t } = useI18n();
   const realtimeStatus = useRealtimeAgentStatus();
   const { isConnected } = useWebSocketStatus();
 
@@ -252,17 +283,17 @@ export function MultiAgentPanel({ onTaskClick }: MultiAgentPanelProps) {
         <div className="flex items-center gap-3 text-[10px] text-muted-foreground/60">
           <span className="flex items-center gap-1">
             <CircleDot className="w-2.5 h-2.5 text-green-500" />
-            {stats.online + stats.busy} active
+            {t('boardSidebar.active', { count: stats.online + stats.busy })}
           </span>
           {stats.busy > 0 && (
             <span className="flex items-center gap-1">
               <CircleDot className="w-2.5 h-2.5 text-purple-500" />
-              {stats.busy} busy
+              {t('boardSidebar.busyCount', { count: stats.busy })}
             </span>
           )}
           <span className="flex items-center gap-1">
             <CircleDot className="w-2.5 h-2.5 text-gray-500" />
-            {stats.total} total
+            {t('boardSidebar.totalCount', { count: stats.total })}
           </span>
         </div>
       )}
@@ -283,11 +314,12 @@ export function MultiAgentPanel({ onTaskClick }: MultiAgentPanelProps) {
         </div>
       ) : (
         <div className="text-[11px] text-muted-foreground/40 py-3 text-center">
-          No agents registered.
+          {t('boardSidebar.noAgentsRegistered')}
           <br />
           <span className="text-[10px]">
-            Use <code className="bg-muted/50 px-1 rounded">POST /api/agents/register</code> to add
-            agents.
+            {t('boardSidebar.noAgentsHintPrefix')}
+            <code className="bg-muted/50 px-1 rounded">POST /api/agents/register</code>
+            {t('boardSidebar.noAgentsHintSuffix')}
           </span>
         </div>
       )}

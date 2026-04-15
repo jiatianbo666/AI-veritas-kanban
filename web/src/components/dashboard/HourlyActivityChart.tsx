@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/helpers';
 import { BarChart3 } from 'lucide-react';
 import type { MetricsPeriod } from '@/hooks/useMetrics';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface HourlyActivityChartProps {
   period: MetricsPeriod;
@@ -21,6 +22,7 @@ interface StatusHistoryEntry {
 }
 
 export function HourlyActivityChart({ period }: HourlyActivityChartProps) {
+  const { t } = useI18n();
   const { data: entries = [] } = useQuery<StatusHistoryEntry[]>({
     queryKey: ['status-history', 'hourly', period],
     queryFn: async () => {
@@ -42,7 +44,16 @@ export function HourlyActivityChart({ period }: HourlyActivityChartProps) {
       hour,
       count,
       height: (count / max) * 100,
-      label: hour % 6 === 0 ? (hour === 0 ? '12a' : hour < 12 ? `${hour}a` : hour === 12 ? '12p' : `${hour - 12}p`) : '',
+      label:
+        hour % 6 === 0
+          ? hour === 0
+            ? '12a'
+            : hour < 12
+              ? `${hour}a`
+              : hour === 12
+                ? '12p'
+                : `${hour - 12}p`
+          : '',
     }));
   }, [entries]);
 
@@ -52,21 +63,28 @@ export function HourlyActivityChart({ period }: HourlyActivityChartProps) {
     <div className="rounded-lg border bg-card p-4">
       <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
         <BarChart3 className="w-4 h-4 text-muted-foreground" />
-        Activity Over Time
-        <span className="text-xs text-muted-foreground font-normal">({totalEvents} events)</span>
+        {t('dashboard.hourlyActivityTitle')}
+        <span className="text-xs text-muted-foreground font-normal">
+          {t('dashboard.eventsCount', { count: totalEvents })}
+        </span>
       </h3>
 
       <div className="flex items-end gap-[2px] h-[80px]">
-        <span className="text-[8px] text-muted-foreground/40 self-start -mr-1 rotate-0 w-6 text-right leading-tight">Events</span>
+        <span className="text-[8px] text-muted-foreground/40 self-start -mr-1 rotate-0 w-6 text-right leading-tight">
+          {t('dashboard.eventsAxis')}
+        </span>
         {hourlyBars.map((bar) => (
           <div key={bar.hour} className="flex-1 flex flex-col items-center justify-end h-full">
             <div
               className="w-full rounded-t-sm transition-all duration-300 min-h-[2px]"
               style={{
                 height: `${Math.max(bar.height, 3)}%`,
-                backgroundColor: bar.count > 0 ? `rgba(139, 92, 246, ${0.3 + (bar.height / 100) * 0.7})` : 'rgba(139, 92, 246, 0.08)',
+                backgroundColor:
+                  bar.count > 0
+                    ? `rgba(139, 92, 246, ${0.3 + (bar.height / 100) * 0.7})`
+                    : 'rgba(139, 92, 246, 0.08)',
               }}
-              title={`${bar.hour}:00 — ${bar.count} events`}
+              title={t('dashboard.hourlyActivityTooltip', { hour: bar.hour, count: bar.count })}
             />
           </div>
         ))}
@@ -74,9 +92,11 @@ export function HourlyActivityChart({ period }: HourlyActivityChartProps) {
 
       {/* X-axis labels */}
       <div className="flex justify-between text-[9px] text-muted-foreground/50 mt-1 ml-6 px-0.5">
-        {hourlyBars.filter((b) => b.label).map((bar) => (
-          <span key={bar.hour}>{bar.label}</span>
-        ))}
+        {hourlyBars
+          .filter((b) => b.label)
+          .map((bar) => (
+            <span key={bar.hour}>{bar.label}</span>
+          ))}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { memo } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { PlayCircle } from 'lucide-react';
 import type { WorkflowRun } from '@/hooks/useWorkflowStats';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface ActiveRunsListProps {
   runs: WorkflowRun[];
@@ -31,6 +32,7 @@ interface ActiveRunCardProps {
 }
 
 const ActiveRunCard = memo(function ActiveRunCard({ run, onClick }: ActiveRunCardProps) {
+  const { t } = useI18n();
   const duration = Math.floor((Date.now() - new Date(run.startedAt).getTime()) / 1000);
   const completedSteps = run.steps?.filter((s) => s.status === 'completed').length;
   const totalSteps = run.steps?.length ?? 0;
@@ -56,26 +58,33 @@ const ActiveRunCard = memo(function ActiveRunCard({ run, onClick }: ActiveRunCar
             </Badge>
             <Badge className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
               <PlayCircle className="h-3 w-3 mr-1" />
-              Running
+              {t('workflows.statuses.running')}
             </Badge>
           </div>
 
           <div className="flex items-center gap-4 text-sm text-muted-foreground mb-2">
-            <div>Started: {new Date(run.startedAt).toLocaleString()}</div>
             <div>
-              Duration: {Math.floor(duration / 60)}m {duration % 60}s
+              {t('workflows.started')}: {new Date(run.startedAt).toLocaleString()}
             </div>
-            {run.currentStep && <div className="font-medium">Current: {run.currentStep}</div>}
+            <div>
+              {t('workflows.duration')}: {Math.floor(duration / 60)}m {duration % 60}s
+            </div>
+            {run.currentStep && (
+              <div className="font-medium">
+                {t('workflows.current')}: {run.currentStep}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
             <div className="text-sm text-muted-foreground">
-              Progress: {completedSteps}/{totalSteps} steps
+              {t('workflows.progress')}: {completedSteps}/{totalSteps}{' '}
+              {t('workflows.steps', { count: totalSteps })}
             </div>
             <div className="flex-1 max-w-xs h-2 bg-secondary rounded-full overflow-hidden">
               <div
                 className="h-full bg-blue-500 transition-all"
-                style={{ width: `${(completedSteps / totalSteps) * 100}%` }}
+                style={{ width: `${totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 0}%` }}
               />
             </div>
           </div>

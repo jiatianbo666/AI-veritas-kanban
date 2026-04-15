@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Download, Loader2 } from 'lucide-react';
+import { useI18n } from '@/contexts/I18nContext';
 
 export type ExportScope = 'full' | 'project' | 'task';
 export type ExportFormat = 'csv' | 'json';
@@ -46,6 +47,7 @@ export function ExportDialog({
   project: initialProject,
   projects = [],
 }: ExportDialogProps) {
+  const { t } = useI18n();
   const [format, setFormat] = useState<ExportFormat>('csv');
   const [scope, setScope] = useState<ExportScope>(
     initialTaskId ? 'task' : initialProject ? 'project' : 'full'
@@ -58,18 +60,18 @@ export function ExportDialog({
 
   const handleExport = async () => {
     setIsExporting(true);
-    
+
     try {
       // Build query params
       const params = new URLSearchParams();
       params.set('format', format);
-      
+
       if (scope === 'task' && taskId) {
         params.set('taskId', taskId);
       } else if (scope === 'project' && project) {
         params.set('project', project);
       }
-      
+
       if (fromDate) {
         params.set('from', new Date(fromDate).toISOString());
       }
@@ -79,14 +81,14 @@ export function ExportDialog({
         toDateTime.setHours(23, 59, 59, 999);
         params.set('to', toDateTime.toISOString());
       }
-      
+
       // Fetch the export
       const response = await fetch(`${API_BASE}/telemetry/export?${params}`);
-      
+
       if (!response.ok) {
-        throw new Error('Export failed');
+        throw new Error(t('dashboard.exportFailed'));
       }
-      
+
       // Get filename from Content-Disposition header or generate one
       const disposition = response.headers.get('Content-Disposition');
       let filename = `telemetry-export.${format}`;
@@ -96,7 +98,7 @@ export function ExportDialog({
           filename = match[1];
         }
       }
-      
+
       // Create blob and download
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -107,7 +109,7 @@ export function ExportDialog({
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
       onOpenChange(false);
     } catch (error) {
       console.error('Export error:', error);
@@ -136,26 +138,24 @@ export function ExportDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Download className="h-5 w-5" />
-            Export Metrics
+            {t('dashboard.exportTitle')}
           </DialogTitle>
-          <DialogDescription>
-            Export telemetry data as CSV or JSON for reporting and analysis.
-          </DialogDescription>
+          <DialogDescription>{t('dashboard.exportDescription')}</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4 py-4">
           {/* Format Selection */}
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="format" className="text-right">
-              Format
+              {t('dashboard.format')}
             </Label>
             <Select value={format} onValueChange={(v) => setFormat(v as ExportFormat)}>
               <SelectTrigger className="col-span-3">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="csv">CSV (Spreadsheets)</SelectItem>
-                <SelectItem value="json">JSON (Programmatic)</SelectItem>
+                <SelectItem value="csv">{t('dashboard.formatCsv')}</SelectItem>
+                <SelectItem value="json">{t('dashboard.formatJson')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -163,16 +163,16 @@ export function ExportDialog({
           {/* Scope Selection */}
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="scope" className="text-right">
-              Scope
+              {t('dashboard.scope')}
             </Label>
             <Select value={scope} onValueChange={(v) => setScope(v as ExportScope)}>
               <SelectTrigger className="col-span-3">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="full">All Data</SelectItem>
-                <SelectItem value="project">By Project</SelectItem>
-                <SelectItem value="task">By Task</SelectItem>
+                <SelectItem value="full">{t('dashboard.allData')}</SelectItem>
+                <SelectItem value="project">{t('dashboard.byProject')}</SelectItem>
+                <SelectItem value="task">{t('dashboard.byTask')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -181,16 +181,18 @@ export function ExportDialog({
           {scope === 'project' && (
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="project" className="text-right">
-                Project
+                {t('dashboard.project')}
               </Label>
               {projects.length > 0 ? (
                 <Select value={project} onValueChange={setProject}>
                   <SelectTrigger className="col-span-3">
-                    <SelectValue placeholder="Select project..." />
+                    <SelectValue placeholder={t('dashboard.selectProject')} />
                   </SelectTrigger>
                   <SelectContent>
                     {projects.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.label}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -199,7 +201,7 @@ export function ExportDialog({
                   id="project"
                   value={project}
                   onChange={(e) => setProject(e.target.value)}
-                  placeholder="Project name"
+                  placeholder={t('dashboard.projectNamePlaceholder')}
                   className="col-span-3"
                 />
               )}
@@ -210,13 +212,13 @@ export function ExportDialog({
           {scope === 'task' && (
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="taskId" className="text-right">
-                Task ID
+                {t('dashboard.taskId')}
               </Label>
               <Input
                 id="taskId"
                 value={taskId}
                 onChange={(e) => setTaskId(e.target.value)}
-                placeholder="task_..."
+                placeholder={t('dashboard.taskIdPlaceholder')}
                 className="col-span-3"
               />
             </div>
@@ -225,7 +227,7 @@ export function ExportDialog({
           {/* Date Range */}
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="from" className="text-right">
-              From
+              {t('dashboard.from')}
             </Label>
             <Input
               id="from"
@@ -238,7 +240,7 @@ export function ExportDialog({
 
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="to" className="text-right">
-              To
+              {t('dashboard.to')}
             </Label>
             <Input
               id="to"
@@ -252,21 +254,23 @@ export function ExportDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
-          <Button 
-            onClick={handleExport} 
-            disabled={isExporting || (scope === 'task' && !taskId) || (scope === 'project' && !project)}
+          <Button
+            onClick={handleExport}
+            disabled={
+              isExporting || (scope === 'task' && !taskId) || (scope === 'project' && !project)
+            }
           >
             {isExporting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Exporting...
+                {t('common.loading')}
               </>
             ) : (
               <>
                 <Download className="mr-2 h-4 w-4" />
-                Export
+                {t('dashboard.filterBar.export')}
               </>
             )}
           </Button>

@@ -3,6 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Coins, Bot, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface TokensDrillDownProps {
   period: MetricsPeriod;
@@ -31,6 +32,7 @@ function getPeriodLabel(period: MetricsPeriod): string {
 }
 
 export function TokensDrillDown({ period, project, from, to }: TokensDrillDownProps) {
+  const { t } = useI18n();
   const { data: metrics, isLoading } = useTokenMetrics(period, project, from, to);
 
   if (isLoading) {
@@ -48,7 +50,7 @@ export function TokensDrillDown({ period, project, from, to }: TokensDrillDownPr
     return (
       <div className="text-center py-8">
         <Coins className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-        <p className="text-muted-foreground">No token data available</p>
+        <p className="text-muted-foreground">{t('dashboard.noTokenDataAvailable')}</p>
       </div>
     );
   }
@@ -58,44 +60,44 @@ export function TokensDrillDown({ period, project, from, to }: TokensDrillDownPr
       {/* Summary Card */}
       <div className="rounded-lg border bg-card p-4">
         <h4 className="text-sm font-medium text-muted-foreground mb-3">
-          Token Usage Summary ({getPeriodLabel(period)})
+          {t('dashboard.tokenUsageSummary', { period: getPeriodLabel(period) })}
         </h4>
         <div className={cn('grid gap-4', metrics.cacheTokens > 0 ? 'grid-cols-4' : 'grid-cols-3')}>
           <div>
             <div className="text-2xl font-bold text-primary">
               {formatTokens(metrics.totalTokens)}
             </div>
-            <div className="text-xs text-muted-foreground">Total Tokens</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.totalTokens')}</div>
           </div>
           <div>
             <div className="text-2xl font-bold text-blue-500">
               {formatTokens(metrics.inputTokens)}
             </div>
-            <div className="text-xs text-muted-foreground">Input</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.input')}</div>
           </div>
           <div>
             <div className="text-2xl font-bold text-green-500">
               {formatTokens(metrics.outputTokens)}
             </div>
-            <div className="text-xs text-muted-foreground">Output</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.output')}</div>
           </div>
           {metrics.cacheTokens > 0 && (
             <div>
               <div className="text-2xl font-bold text-amber-500">
                 {formatTokens(metrics.cacheTokens)}
               </div>
-              <div className="text-xs text-muted-foreground">Cache Hits</div>
+              <div className="text-xs text-muted-foreground">{t('dashboard.cacheHits')}</div>
             </div>
           )}
         </div>
 
         <div className="mt-4 pt-3 border-t">
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Per Run Statistics:</span>
+            <span className="text-muted-foreground">{t('dashboard.perRunStatistics')}</span>
           </div>
           <div className="flex gap-4 mt-1">
             <div>
-              <span className="text-muted-foreground text-xs">Avg: </span>
+              <span className="text-muted-foreground text-xs">{t('dashboard.avgShort')}</span>
               <span className="font-medium">{formatTokens(metrics.perSuccessfulRun.avg)}</span>
             </div>
             <div>
@@ -114,11 +116,13 @@ export function TokensDrillDown({ period, project, from, to }: TokensDrillDownPr
       <div>
         <h4 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
           <Bot className="h-4 w-4" />
-          Breakdown by Agent
+          {t('dashboard.breakdownByAgent')}
         </h4>
 
         {metrics.byAgent.length === 0 ? (
-          <div className="text-center py-4 text-muted-foreground">No agent data available</div>
+          <div className="text-center py-4 text-muted-foreground">
+            {t('dashboard.noAgentDataAvailable')}
+          </div>
         ) : (
           <div className="space-y-2">
             {metrics.byAgent.map((agent, index) => {
@@ -155,6 +159,7 @@ interface AgentTokenRowProps {
 }
 
 function AgentTokenRow({ agent, percentage, isTop }: AgentTokenRowProps) {
+  const { t } = useI18n();
   return (
     <div className={cn('rounded-lg border p-3', isTop && 'border-primary/30 bg-primary/5')}>
       <div className="flex items-center justify-between mb-2">
@@ -164,12 +169,12 @@ function AgentTokenRow({ agent, percentage, isTop }: AgentTokenRowProps) {
           {isTop && (
             <Badge variant="secondary" className="text-xs flex items-center gap-1">
               <TrendingUp className="h-3 w-3" />
-              Top Consumer
+              {t('dashboard.topConsumer')}
             </Badge>
           )}
         </div>
         <Badge variant="outline" className="text-xs">
-          {agent.runs} runs
+          {t('dashboard.runsCount', { count: agent.runs })}
         </Badge>
       </div>
 
@@ -181,20 +186,20 @@ function AgentTokenRow({ agent, percentage, isTop }: AgentTokenRowProps) {
       <div className="flex justify-between text-sm">
         <div className="flex gap-4 flex-wrap">
           <span>
-            <span className="text-muted-foreground">Total: </span>
+            <span className="text-muted-foreground">{t('dashboard.total')}: </span>
             <span className="font-medium">{formatTokens(agent.totalTokens)}</span>
           </span>
           <span>
-            <span className="text-muted-foreground">In: </span>
+            <span className="text-muted-foreground">{t('dashboard.inShort')}</span>
             <span className="text-blue-500">{formatTokens(agent.inputTokens)}</span>
           </span>
           <span>
-            <span className="text-muted-foreground">Out: </span>
+            <span className="text-muted-foreground">{t('dashboard.outShort')}</span>
             <span className="text-green-500">{formatTokens(agent.outputTokens)}</span>
           </span>
           {agent.cacheTokens && agent.cacheTokens > 0 && (
             <span>
-              <span className="text-muted-foreground">Cache: </span>
+              <span className="text-muted-foreground">{t('dashboard.cacheShort')}</span>
               <span className="text-amber-500">{formatTokens(agent.cacheTokens)}</span>
             </span>
           )}

@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CheckCircle, Play, Ban, ListTodo } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TaskStatus, Task } from '@veritas-kanban/shared';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface TasksDrillDownProps {
   project?: string;
@@ -13,48 +14,52 @@ interface TasksDrillDownProps {
   onTaskClick?: (taskId: string) => void;
 }
 
-const statusConfig: Record<
+function getStatusConfig(t: (key: string) => string): Record<
   TaskStatus,
   {
     icon: React.ReactNode;
     color: string;
     label: string;
   }
-> = {
-  todo: {
-    icon: <ListTodo className="h-4 w-4" />,
-    color: 'text-muted-foreground',
-    label: 'To Do',
-  },
-  'in-progress': {
-    icon: <Play className="h-4 w-4" />,
-    color: 'text-blue-500',
-    label: 'In Progress',
-  },
-  blocked: {
-    icon: <Ban className="h-4 w-4" />,
-    color: 'text-red-500',
-    label: 'Blocked',
-  },
-  done: {
-    icon: <CheckCircle className="h-4 w-4" />,
-    color: 'text-green-500',
-    label: 'Done',
-  },
-  cancelled: {
-    icon: <Ban className="h-4 w-4" />,
-    color: 'text-gray-400',
-    label: 'Cancelled',
-  },
-};
+> {
+  return {
+    todo: {
+      icon: <ListTodo className="h-4 w-4" />,
+      color: 'text-muted-foreground',
+      label: t('dashboard.taskStatus.todo'),
+    },
+    'in-progress': {
+      icon: <Play className="h-4 w-4" />,
+      color: 'text-blue-500',
+      label: t('dashboard.taskStatus.inProgress'),
+    },
+    blocked: {
+      icon: <Ban className="h-4 w-4" />,
+      color: 'text-red-500',
+      label: t('dashboard.taskStatus.blocked'),
+    },
+    done: {
+      icon: <CheckCircle className="h-4 w-4" />,
+      color: 'text-green-500',
+      label: t('dashboard.taskStatus.done'),
+    },
+    cancelled: {
+      icon: <Ban className="h-4 w-4" />,
+      color: 'text-gray-400',
+      label: t('dashboard.taskStatus.cancelled'),
+    },
+  };
+}
 
 export function TasksDrillDown({
   project,
   statusFilter = 'all',
   onTaskClick,
 }: TasksDrillDownProps) {
+  const { t, locale } = useI18n();
   const { data: tasks, isLoading } = useTasks();
   const { data: projects = [] } = useProjects();
+  const statusConfig = getStatusConfig(t);
 
   const filteredTasks = useMemo(() => {
     if (!tasks) return [];
@@ -122,7 +127,9 @@ export function TasksDrillDown({
       {/* Task List */}
       <div className="space-y-2">
         {filteredTasks.length === 0 ? (
-          <div className="text-center text-muted-foreground py-8">No tasks found</div>
+          <div className="text-center text-muted-foreground py-8">
+            {t('dashboard.noTasksFound')}
+          </div>
         ) : (
           filteredTasks.map((task) => (
             <TaskRow
@@ -130,6 +137,8 @@ export function TasksDrillDown({
               task={task}
               projects={projects}
               onClick={() => onTaskClick?.(task.id)}
+              locale={locale}
+              t={t}
             />
           ))
         )}
@@ -142,12 +151,16 @@ function TaskRow({
   task,
   projects = [],
   onClick,
+  locale,
+  t,
 }: {
   task: Task;
   projects?: Array<{ id: string; label: string }>;
   onClick?: () => void;
+  locale: string;
+  t: (key: string) => string;
 }) {
-  const config = statusConfig[task.status];
+  const config = getStatusConfig(t)[task.status];
   const projectLabel = task.project
     ? projects.find((p) => p.id === task.project)?.label || task.project
     : null;
@@ -171,7 +184,7 @@ function TaskRow({
                 {projectLabel}
               </Badge>
             )}
-            <span>{new Date(task.updated).toLocaleDateString()}</span>
+            <span>{new Date(task.updated).toLocaleDateString(locale)}</span>
           </div>
         </div>
         <Badge variant="secondary" className={cn('text-xs', config.color)}>

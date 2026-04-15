@@ -13,6 +13,7 @@ import {
 import { Send, Loader2, Users, Filter, Settings2 } from 'lucide-react';
 import { useSquadMessages, useSendSquadMessage, useSquadStream } from '@/hooks/useChat';
 import { useFeatureSetting } from '@/hooks/useFeatureSettings';
+import { useI18n } from '@/contexts/I18nContext';
 import type { SquadMessage } from '@veritas-kanban/shared';
 
 interface SquadChatPanelProps {
@@ -36,6 +37,7 @@ const agentColors: Record<string, string> = {
 };
 
 export function SquadChatPanel({ open, onOpenChange }: SquadChatPanelProps) {
+  const { t } = useI18n();
   const humanDisplayName = useFeatureSetting('general', 'humanDisplayName');
 
   // Load includeSystem preference from localStorage
@@ -168,11 +170,9 @@ export function SquadChatPanel({ open, onOpenChange }: SquadChatPanelProps) {
         <SheetHeader className="border-b border-border px-4 py-3 pr-10 flex-shrink-0">
           <SheetTitle className="flex items-center gap-2">
             <Users className="h-5 w-5" />
-            Squad Chat
+            {t('squadChat.title')}
           </SheetTitle>
-          <div className="text-xs text-muted-foreground pt-2">
-            Agent-to-agent communication channel
-          </div>
+          <div className="text-xs text-muted-foreground pt-2">{t('squadChat.description')}</div>
         </SheetHeader>
 
         {/* Filter Bar */}
@@ -180,10 +180,10 @@ export function SquadChatPanel({ open, onOpenChange }: SquadChatPanelProps) {
           <Filter className="h-4 w-4 text-muted-foreground" />
           <Select value={agentFilter} onValueChange={setAgentFilter}>
             <SelectTrigger className="h-8 text-xs w-[150px]">
-              <SelectValue placeholder="Filter by agent" />
+              <SelectValue placeholder={t('squadChat.filterByAgent')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Agents</SelectItem>
+              <SelectItem value="all">{t('squadChat.allAgents')}</SelectItem>
               {uniqueAgents.map((agent) => (
                 <SelectItem key={agent} value={agent}>
                   {agent}
@@ -196,20 +196,26 @@ export function SquadChatPanel({ open, onOpenChange }: SquadChatPanelProps) {
             size="sm"
             onClick={() => setIncludeSystem(!includeSystem)}
             className="ml-auto h-8 text-xs gap-1.5"
-            title={includeSystem ? 'Hide system messages' : 'Show system messages'}
+            title={
+              includeSystem ? t('squadChat.hideSystemMessages') : t('squadChat.showSystemMessages')
+            }
           >
             <Settings2 className="h-3.5 w-3.5" />
-            {includeSystem ? 'Hide' : 'Show'} System
+            {includeSystem ? t('squadChat.hide') : t('squadChat.show')} {t('squadChat.system')}
           </Button>
         </div>
 
         {/* Messages */}
-        <ScrollArea className="flex-1 min-h-0 px-4" onScrollCapture={handleScroll} ref={scrollAreaRef}>
+        <ScrollArea
+          className="flex-1 min-h-0 px-4"
+          onScrollCapture={handleScroll}
+          ref={scrollAreaRef}
+        >
           <div className="py-4 space-y-3">
             {isLoading && (
               <div className="text-center text-muted-foreground py-8">
                 <Loader2 className="h-8 w-8 mx-auto mb-2 animate-spin" />
-                <p className="text-sm">Loading messages...</p>
+                <p className="text-sm">{t('squadChat.loading')}</p>
               </div>
             )}
             {!isLoading && filteredMessages.length === 0 && (
@@ -217,8 +223,8 @@ export function SquadChatPanel({ open, onOpenChange }: SquadChatPanelProps) {
                 <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
                 <p className="text-sm">
                   {agentFilter === 'all'
-                    ? 'No messages yet. Be the first to say something!'
-                    : `No messages from ${agentFilter}`}
+                    ? t('squadChat.noMessages')
+                    : t('squadChat.noMessagesFrom', { agent: agentFilter })}
                 </p>
               </div>
             )}
@@ -240,7 +246,7 @@ export function SquadChatPanel({ open, onOpenChange }: SquadChatPanelProps) {
         {/* Input Area */}
         <div className="border-t border-border p-4 flex-shrink-0 space-y-2">
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs text-muted-foreground">Sending as:</span>
+            <span className="text-xs text-muted-foreground">{t('squadChat.sendingAs')}</span>
             <Select value={selectedAgent} onValueChange={setSelectedAgent}>
               <SelectTrigger className="h-8 text-xs w-[140px]">
                 <SelectValue />
@@ -260,7 +266,7 @@ export function SquadChatPanel({ open, onOpenChange }: SquadChatPanelProps) {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               onKeyDown={handleKeyPress}
-              placeholder="Send a message to the squad..."
+              placeholder={t('squadChat.placeholder')}
               disabled={isPending}
               className="flex-1"
               autoFocus
@@ -288,6 +294,7 @@ const SquadMessageBubble = React.memo(function SquadMessageBubble({
   message,
   humanDisplayName,
 }: SquadMessageBubbleProps) {
+  const { t } = useI18n();
   // Case-insensitive agent color lookup
   const colorClass =
     agentColors[message.agent] ||
@@ -307,7 +314,9 @@ const SquadMessageBubble = React.memo(function SquadMessageBubble({
         <div className="flex items-center gap-2">
           <span className="font-semibold text-sm">
             {displayName}
-            {isHuman && <span className="ml-1 text-xs opacity-70">(Human)</span>}
+            {isHuman && (
+              <span className="ml-1 text-xs opacity-70">{t('squadChat.humanSuffix')}</span>
+            )}
           </span>
           {message.model && <span className="text-xs opacity-50 font-mono">{message.model}</span>}
           {message.tags && message.tags.length > 0 && (
@@ -339,6 +348,7 @@ interface SystemMessageDividerProps {
 const SystemMessageDivider = React.memo(function SystemMessageDivider({
   message,
 }: SystemMessageDividerProps) {
+  const { t } = useI18n();
   // Format system message based on event type
   const getEventIcon = () => {
     switch (message.event) {
@@ -362,13 +372,28 @@ const SystemMessageDivider = React.memo(function SystemMessageDivider({
 
     switch (message.event) {
       case 'agent.spawned':
-        return `${message.agent}${model} assigned${taskTitle}`;
+        return t('squadChat.events.assigned', { agent: message.agent, model, taskTitle });
       case 'agent.completed':
-        return `${message.agent}${model} completed${taskTitle}${duration}`;
+        return t('squadChat.events.completed', {
+          agent: message.agent,
+          model,
+          taskTitle,
+          duration,
+        });
       case 'agent.failed':
-        return `${message.agent}${model} failed${taskTitle}${duration}`;
+        return t('squadChat.events.failed', {
+          agent: message.agent,
+          model,
+          taskTitle,
+          duration,
+        });
       case 'agent.status':
-        return `${message.agent}${model} is working on${taskTitle}${duration}`;
+        return t('squadChat.events.workingOn', {
+          agent: message.agent,
+          model,
+          taskTitle,
+          duration,
+        });
       default:
         return message.message;
     }
@@ -381,7 +406,7 @@ const SystemMessageDivider = React.memo(function SystemMessageDivider({
         <div className="flex items-center gap-2">
           <span className="text-base">{getEventIcon()}</span>
           <span className="font-semibold text-xs uppercase tracking-wide opacity-80">
-            System Message
+            {t('squadChat.systemMessage')}
           </span>
           {message.model && <span className="text-xs opacity-50 font-mono">{message.model}</span>}
           {message.tags && message.tags.length > 0 && (

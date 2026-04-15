@@ -36,6 +36,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface PolicyManagerProps {
   onBack: () => void;
@@ -114,31 +115,31 @@ function splitCsv(value: string): string[] {
     .filter(Boolean);
 }
 
-function scopeLabel(policy: AgentPolicy): string {
+function scopeLabel(
+  policy: AgentPolicy,
+  t: (key: string, params?: Record<string, string | number>) => string
+): string {
   const parts: string[] = [];
   if ((policy.scope.agents ?? []).length > 0)
-    parts.push(`Agents: ${(policy.scope.agents ?? []).join(', ')}`);
+    parts.push(t('policies.scopeAgentsValue', { value: (policy.scope.agents ?? []).join(', ') }));
   if ((policy.scope.projects ?? []).length > 0)
-    parts.push(`Projects: ${(policy.scope.projects ?? []).join(', ')}`);
+    parts.push(
+      t('policies.scopeProjectsValue', { value: (policy.scope.projects ?? []).join(', ') })
+    );
   if ((policy.scope.actionTypes ?? []).length > 0) {
-    parts.push(`Actions: ${(policy.scope.actionTypes ?? []).join(', ')}`);
+    parts.push(
+      t('policies.scopeActionsValue', { value: (policy.scope.actionTypes ?? []).join(', ') })
+    );
   }
-  return parts.length > 0 ? parts.join(' | ') : 'Global';
+  return parts.length > 0 ? parts.join(' | ') : t('policies.scopeGlobal');
 }
 
-function policyTypeLabel(type: PolicyType): string {
-  switch (type) {
-    case 'risk-threshold':
-      return 'Risk Threshold';
-    case 'require-approval':
-      return 'Require Approval';
-    case 'block-action-type':
-      return 'Block Action Type';
-    case 'rate-limit':
-      return 'Rate Limit';
-    case 'webhook-check':
-      return 'Webhook Check';
-  }
+function policyTypeLabel(type: PolicyType, t: (key: string) => string): string {
+  return t(`policies.typeLabels.${type}`);
+}
+
+function responseLabel(action: PolicyResponseAction | 'allow', t: (key: string) => string): string {
+  return t(`policies.responseLabels.${action}`);
 }
 
 function responseVariant(
@@ -267,6 +268,7 @@ function formToPolicy(form: PolicyFormState): AgentPolicy {
 }
 
 export function PolicyManager({ onBack }: PolicyManagerProps) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { data: policies = [], isLoading } = usePolicies();
   const createPolicy = useCreatePolicy();
@@ -290,11 +292,11 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
       return (
         policy.name.toLowerCase().includes(term) ||
         policy.id.toLowerCase().includes(term) ||
-        policyTypeLabel(policy.type).toLowerCase().includes(term) ||
-        scopeLabel(policy).toLowerCase().includes(term)
+        policyTypeLabel(policy.type, t).toLowerCase().includes(term) ||
+        scopeLabel(policy, t).toLowerCase().includes(term)
       );
     });
-  }, [policies, search]);
+  }, [policies, search, t]);
 
   const openCreateDialog = () => {
     setEditingPolicyId(null);
@@ -313,16 +315,22 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
       const policy = formToPolicy(form);
       if (editingPolicyId) {
         await updatePolicy.mutateAsync({ id: editingPolicyId, policy });
-        toast({ title: 'Policy updated', description: `${policy.name} was saved.` });
+        toast({
+          title: t('policies.updated'),
+          description: t('policies.updatedDescription', { name: policy.name }),
+        });
       } else {
         await createPolicy.mutateAsync(policy);
-        toast({ title: 'Policy created', description: `${policy.name} was created.` });
+        toast({
+          title: t('policies.created'),
+          description: t('policies.createdDescription', { name: policy.name }),
+        });
       }
       setDialogOpen(false);
     } catch (error) {
       toast({
-        title: 'Failed to save policy',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('policies.failedToSave'),
+        description: error instanceof Error ? error.message : t('common.unknownError'),
         variant: 'destructive',
       });
     }
@@ -338,30 +346,36 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
         },
       });
       toast({
-        title: enabled ? 'Policy enabled' : 'Policy disabled',
-        description: `${policy.name} is now ${enabled ? 'active' : 'inactive'}.`,
+        title: enabled ? t('policies.toggledOn') : t('policies.toggledOff'),
+        description: t('policies.toggleDescription', {
+          name: policy.name,
+          state: enabled ? t('settings.enforcement.active') : t('settings.enforcement.inactive'),
+        }),
       });
     } catch (error) {
       toast({
-        title: 'Failed to update policy',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('policies.failedToUpdate'),
+        description: error instanceof Error ? error.message : t('common.unknownError'),
         variant: 'destructive',
       });
     }
   };
 
   const handleDelete = async (policy: AgentPolicy) => {
-    if (!window.confirm(`Delete policy "${policy.name}"?`)) {
+    if (!window.confirm(t('policies.deleteConfirm', { name: policy.name }))) {
       return;
     }
 
     try {
       await deletePolicy.mutateAsync(policy.id);
-      toast({ title: 'Policy deleted', description: `${policy.name} was removed.` });
+      toast({
+        title: t('policies.deleted'),
+        description: t('policies.deletedDescription', { name: policy.name }),
+      });
     } catch (error) {
       toast({
-        title: 'Failed to delete policy',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('policies.failedToDelete'),
+        description: error instanceof Error ? error.message : t('common.unknownError'),
         variant: 'destructive',
       });
     }
@@ -382,7 +396,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
   const columns: DataTableColumn<AgentPolicy>[] = [
     {
       key: 'name',
-      header: 'Policy',
+      header: t('policies.policy'),
       cell: (policy) => (
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -402,49 +416,51 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
     },
     {
       key: 'type',
-      header: 'Type',
-      cell: (policy) => <Badge variant="secondary">{policyTypeLabel(policy.type)}</Badge>,
+      header: t('policies.type'),
+      cell: (policy) => <Badge variant="secondary">{policyTypeLabel(policy.type, t)}</Badge>,
     },
     {
       key: 'scope',
-      header: 'Scope',
+      header: t('policies.scope'),
       cell: (policy) => (
-        <div className="max-w-xs text-xs text-muted-foreground">{scopeLabel(policy)}</div>
+        <div className="max-w-xs text-xs text-muted-foreground">{scopeLabel(policy, t)}</div>
       ),
     },
     {
       key: 'response',
-      header: 'Response',
+      header: t('policies.response'),
       cell: (policy) => (
-        <Badge variant={responseVariant(policy.responseAction)}>{policy.responseAction}</Badge>
+        <Badge variant={responseVariant(policy.responseAction)}>
+          {responseLabel(policy.responseAction, t)}
+        </Badge>
       ),
     },
     {
       key: 'enabled',
-      header: 'Enabled',
+      header: t('policies.enabled'),
       cell: (policy) => (
         <Switch
           checked={policy.enabled}
           onCheckedChange={(enabled) => {
             void handleToggle(policy, enabled);
           }}
-          aria-label={`Toggle ${policy.name}`}
+          aria-label={`${t('policies.enabled')} ${policy.name}`}
         />
       ),
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('policies.actions'),
       className: 'w-[190px]',
       cell: (policy) => (
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => openEditDialog(policy)}>
             <Edit className="mr-1 h-3.5 w-3.5" />
-            Edit
+            {t('policies.edit')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => openPreview(policy)}>
             <FlaskConical className="mr-1 h-3.5 w-3.5" />
-            Test
+            {t('policies.test')}
           </Button>
           <Button variant="ghost" size="icon" onClick={() => void handleDelete(policy)}>
             <Trash2 className="h-4 w-4" />
@@ -459,23 +475,25 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
       <div className="border-b bg-card px-6 py-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back to board">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onBack}
+              aria-label={t('policies.backToBoard')}
+            >
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div>
               <h1 className="flex items-center gap-2 text-2xl font-bold">
                 <ShieldAlert className="h-6 w-6" />
-                Agent Policies
+                {t('policies.title')}
               </h1>
-              <p className="text-sm text-muted-foreground">
-                Guard agent behavior with scoped policies, approval gates, rate limits, and webhook
-                checks.
-              </p>
+              <p className="text-sm text-muted-foreground">{t('policies.description')}</p>
             </div>
           </div>
           <Button onClick={openCreateDialog}>
             <Plus className="mr-2 h-4 w-4" />
-            New Policy
+            {t('policies.newPolicy')}
           </Button>
         </div>
       </div>
@@ -483,45 +501,45 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
       <div className="flex flex-1 flex-col gap-4 overflow-hidden px-6 pb-6">
         <div className="grid gap-4 md:grid-cols-3">
           <div className="rounded-lg border bg-card p-4">
-            <div className="text-sm font-medium">Strict</div>
+            <div className="text-sm font-medium">{t('policies.presets.strict')}</div>
             <div className="mt-1 text-sm text-muted-foreground">
-              Blocks high-risk actions immediately.
+              {t('policies.presets.strictDescription')}
             </div>
           </div>
           <div className="rounded-lg border bg-card p-4">
-            <div className="text-sm font-medium">Balanced</div>
+            <div className="text-sm font-medium">{t('policies.presets.balanced')}</div>
             <div className="mt-1 text-sm text-muted-foreground">
-              Requires approval on elevated-risk actions.
+              {t('policies.presets.balancedDescription')}
             </div>
           </div>
           <div className="rounded-lg border bg-card p-4">
-            <div className="text-sm font-medium">Permissive</div>
+            <div className="text-sm font-medium">{t('policies.presets.permissive')}</div>
             <div className="mt-1 text-sm text-muted-foreground">
-              Allows most activity and surfaces warnings for bursts.
+              {t('policies.presets.permissiveDescription')}
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           <Input
-            placeholder="Search policies by name, id, type, or scope..."
+            placeholder={t('policies.searchPlaceholder')}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="max-w-md"
           />
-          <Badge variant="outline">{filteredPolicies.length} policies</Badge>
+          <Badge variant="outline">{t('policies.count', { count: filteredPolicies.length })}</Badge>
         </div>
 
         {isLoading ? (
           <div className="rounded-lg border bg-card p-8 text-muted-foreground">
-            Loading policies...
+            {t('policies.loading')}
           </div>
         ) : (
           <DataTable
             columns={columns}
             data={filteredPolicies}
             rowKey={(policy) => policy.id}
-            emptyMessage="No policies match the current filter."
+            emptyMessage={t('policies.noMatches')}
           />
         )}
       </div>
@@ -529,15 +547,15 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>{editingPolicyId ? 'Edit Policy' : 'Create Policy'}</DialogTitle>
-            <DialogDescription>
-              Define when the policy applies, what it checks, and how the agent should respond.
-            </DialogDescription>
+            <DialogTitle>
+              {editingPolicyId ? t('policies.editTitle') : t('policies.createTitle')}
+            </DialogTitle>
+            <DialogDescription>{t('policies.dialogDescription')}</DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 py-2 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="policy-id">Policy ID</Label>
+              <Label htmlFor="policy-id">{t('policies.policyId')}</Label>
               <Input
                 id="policy-id"
                 value={form.id}
@@ -546,7 +564,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="policy-name">Name</Label>
+              <Label htmlFor="policy-name">{t('policies.name')}</Label>
               <Input
                 id="policy-name"
                 value={form.name}
@@ -556,7 +574,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label>Type</Label>
+              <Label>{t('policies.type')}</Label>
               <Select
                 value={form.type}
                 onValueChange={(value: PolicyType) =>
@@ -568,16 +586,24 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="risk-threshold">Risk Threshold</SelectItem>
-                  <SelectItem value="require-approval">Require Approval</SelectItem>
-                  <SelectItem value="block-action-type">Block Action Type</SelectItem>
-                  <SelectItem value="rate-limit">Rate Limit</SelectItem>
-                  <SelectItem value="webhook-check">Webhook Check</SelectItem>
+                  <SelectItem value="risk-threshold">
+                    {t('policies.typeLabels.risk-threshold')}
+                  </SelectItem>
+                  <SelectItem value="require-approval">
+                    {t('policies.typeLabels.require-approval')}
+                  </SelectItem>
+                  <SelectItem value="block-action-type">
+                    {t('policies.typeLabels.block-action-type')}
+                  </SelectItem>
+                  <SelectItem value="rate-limit">{t('policies.typeLabels.rate-limit')}</SelectItem>
+                  <SelectItem value="webhook-check">
+                    {t('policies.typeLabels.webhook-check')}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Response Action</Label>
+              <Label>{t('policies.response')}</Label>
               <Select
                 value={form.responseAction}
                 onValueChange={(value: PolicyResponseAction) =>
@@ -588,14 +614,16 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="warn">Warn</SelectItem>
-                  <SelectItem value="require-approval">Require Approval</SelectItem>
-                  <SelectItem value="block">Block</SelectItem>
+                  <SelectItem value="warn">{t('policies.responseLabels.warn')}</SelectItem>
+                  <SelectItem value="require-approval">
+                    {t('policies.responseLabels.require-approval')}
+                  </SelectItem>
+                  <SelectItem value="block">{t('policies.responseLabels.block')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="policy-description">Description</Label>
+              <Label htmlFor="policy-description">{t('policies.descriptionLabel')}</Label>
               <Textarea
                 id="policy-description"
                 value={form.description}
@@ -606,7 +634,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="scope-agents">Scope: Agents</Label>
+              <Label htmlFor="scope-agents">{t('policies.scopeAgents')}</Label>
               <Input
                 id="scope-agents"
                 placeholder="codex, reviewer"
@@ -617,7 +645,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="scope-projects">Scope: Projects</Label>
+              <Label htmlFor="scope-projects">{t('policies.scopeProjects')}</Label>
               <Input
                 id="scope-projects"
                 placeholder="core, docs"
@@ -628,7 +656,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
               />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="scope-actions">Scope: Action Types</Label>
+              <Label htmlFor="scope-actions">{t('policies.scopeActionTypes')}</Label>
               <Input
                 id="scope-actions"
                 placeholder="git.push, deploy.release"
@@ -643,7 +671,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
           {form.type === 'risk-threshold' && (
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="risk-threshold">Threshold</Label>
+                <Label htmlFor="risk-threshold">{t('policies.threshold')}</Label>
                 <Input
                   id="risk-threshold"
                   type="number"
@@ -654,7 +682,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Comparator</Label>
+                <Label>{t('policies.comparator')}</Label>
                 <Select
                   value={form.riskComparator}
                   onValueChange={(value: 'gte' | 'gt' | 'lte' | 'lt') =>
@@ -665,10 +693,10 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="gte">Greater than or equal</SelectItem>
-                    <SelectItem value="gt">Greater than</SelectItem>
-                    <SelectItem value="lte">Less than or equal</SelectItem>
-                    <SelectItem value="lt">Less than</SelectItem>
+                    <SelectItem value="gte">{t('policies.greaterOrEqual')}</SelectItem>
+                    <SelectItem value="gt">{t('policies.greaterThan')}</SelectItem>
+                    <SelectItem value="lte">{t('policies.lessOrEqual')}</SelectItem>
+                    <SelectItem value="lt">{t('policies.lessThan')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -678,7 +706,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
           {form.type === 'require-approval' && (
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="approval-reason">Reason</Label>
+                <Label htmlFor="approval-reason">{t('policies.reason')}</Label>
                 <Textarea
                   id="approval-reason"
                   value={form.approvalReason}
@@ -689,7 +717,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="approval-approvers">Approvers</Label>
+                <Label htmlFor="approval-approvers">{t('policies.approvers')}</Label>
                 <Input
                   id="approval-approvers"
                   placeholder="lead, security"
@@ -704,7 +732,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
 
           {form.type === 'block-action-type' && (
             <div className="space-y-2">
-              <Label htmlFor="blocked-actions">Blocked Action Types</Label>
+              <Label htmlFor="blocked-actions">{t('policies.blockedActionTypes')}</Label>
               <Input
                 id="blocked-actions"
                 placeholder="git.force-push, prod.delete"
@@ -719,7 +747,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
           {form.type === 'rate-limit' && (
             <div className="grid gap-4 md:grid-cols-3">
               <div className="space-y-2">
-                <Label htmlFor="rate-attempts">Max Attempts</Label>
+                <Label htmlFor="rate-attempts">{t('policies.maxAttempts')}</Label>
                 <Input
                   id="rate-attempts"
                   type="number"
@@ -730,7 +758,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="rate-window">Window (ms)</Label>
+                <Label htmlFor="rate-window">{t('policies.windowMs')}</Label>
                 <Input
                   id="rate-window"
                   type="number"
@@ -741,7 +769,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Rate Limit Key</Label>
+                <Label>{t('policies.rateLimitKey')}</Label>
                 <Select
                   value={form.rateLimitScopeKey}
                   onValueChange={(value: 'agent' | 'project' | 'action-type' | 'global') =>
@@ -752,10 +780,12 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="agent">Agent</SelectItem>
-                    <SelectItem value="project">Project</SelectItem>
-                    <SelectItem value="action-type">Action Type</SelectItem>
-                    <SelectItem value="global">Global</SelectItem>
+                    <SelectItem value="agent">{t('common.agent')}</SelectItem>
+                    <SelectItem value="project">
+                      {t('task.applyTemplate.fields.project')}
+                    </SelectItem>
+                    <SelectItem value="action-type">{t('decisions.action')}</SelectItem>
+                    <SelectItem value="global">{t('policies.scopeGlobal')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -765,7 +795,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
           {form.type === 'webhook-check' && (
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="webhook-url">Webhook URL</Label>
+                <Label htmlFor="webhook-url">{t('policies.webhookUrl')}</Label>
                 <Input
                   id="webhook-url"
                   value={form.webhookUrl}
@@ -775,7 +805,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Method</Label>
+                <Label>{t('policies.method')}</Label>
                 <Select
                   value={form.webhookMethod}
                   onValueChange={(value: 'GET' | 'POST') =>
@@ -792,7 +822,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Trigger On</Label>
+                <Label>{t('policies.triggerOn')}</Label>
                 <Select
                   value={form.webhookTriggerOn}
                   onValueChange={(value: 'success' | 'failure') =>
@@ -803,13 +833,13 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="failure">Failure</SelectItem>
-                    <SelectItem value="success">Success</SelectItem>
+                    <SelectItem value="failure">{t('policies.failure')}</SelectItem>
+                    <SelectItem value="success">{t('policies.success')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="webhook-timeout">Timeout (ms)</Label>
+                <Label htmlFor="webhook-timeout">{t('policies.timeoutMs')}</Label>
                 <Input
                   id="webhook-timeout"
                   type="number"
@@ -820,7 +850,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="webhook-status">Expected Status</Label>
+                <Label htmlFor="webhook-status">{t('policies.expectedStatus')}</Label>
                 <Input
                   id="webhook-status"
                   type="number"
@@ -834,7 +864,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                 />
               </div>
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="webhook-body-contains">Expected Body Contains</Label>
+                <Label htmlFor="webhook-body-contains">{t('policies.expectedBodyContains')}</Label>
                 <Input
                   id="webhook-body-contains"
                   value={form.webhookExpectedBodyContains}
@@ -848,9 +878,9 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
               </div>
               <div className="flex items-center justify-between rounded-lg border px-3 py-2 md:col-span-2">
                 <div>
-                  <div className="text-sm font-medium">Send evaluation context</div>
+                  <div className="text-sm font-medium">{t('policies.sendEvaluationContext')}</div>
                   <div className="text-xs text-muted-foreground">
-                    Include agent, project, action type, and metadata in the webhook payload.
+                    {t('policies.sendEvaluationContextDescription')}
                   </div>
                 </div>
                 <Switch
@@ -865,9 +895,9 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
 
           <div className="flex items-center justify-between rounded-lg border px-3 py-2">
             <div>
-              <div className="text-sm font-medium">Enabled</div>
+              <div className="text-sm font-medium">{t('policies.enabled')}</div>
               <div className="text-xs text-muted-foreground">
-                Disabled policies stay configured but are ignored during evaluation.
+                {t('policies.enabledDescription')}
               </div>
             </div>
             <Switch
@@ -880,13 +910,13 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={() => void handleSave()}
               disabled={createPolicy.isPending || updatePolicy.isPending}
             >
-              {editingPolicyId ? 'Save Changes' : 'Create Policy'}
+              {editingPolicyId ? t('policies.saveChanges') : t('policies.create')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -895,15 +925,13 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Test Policy Evaluation</DialogTitle>
-            <DialogDescription>
-              Preview how the guard engine would evaluate an action before an agent executes it.
-            </DialogDescription>
+            <DialogTitle>{t('policies.testPolicyEvaluation')}</DialogTitle>
+            <DialogDescription>{t('policies.testDescription')}</DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 py-2 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="preview-agent">Agent</Label>
+              <Label htmlFor="preview-agent">{t('common.agent')}</Label>
               <Input
                 id="preview-agent"
                 value={previewInput.agent || ''}
@@ -913,7 +941,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="preview-project">Project</Label>
+              <Label htmlFor="preview-project">{t('task.applyTemplate.fields.project')}</Label>
               <Input
                 id="preview-project"
                 value={previewInput.project || ''}
@@ -923,7 +951,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="preview-action">Action Type</Label>
+              <Label htmlFor="preview-action">{t('policies.scopeActionTypes')}</Label>
               <Input
                 id="preview-action"
                 value={previewInput.actionType}
@@ -933,7 +961,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="preview-risk">Risk Score</Label>
+              <Label htmlFor="preview-risk">{t('decisions.risk')}</Label>
               <Input
                 id="preview-risk"
                 type="number"
@@ -950,8 +978,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
 
           {previewPolicy && (
             <div className="rounded-lg border bg-muted/20 p-3 text-sm">
-              Testing against <span className="font-medium">{previewPolicy.name}</span>. Evaluation
-              runs against all enabled policies so you can see collisions and escalations.
+              {t('policies.testingAgainst', { name: previewPolicy.name })}
             </div>
           )}
 
@@ -961,10 +988,12 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                 <Badge
                   variant={evaluatePolicies.data.decision === 'block' ? 'destructive' : 'secondary'}
                 >
-                  {evaluatePolicies.data.decision}
+                  {responseLabel(evaluatePolicies.data.decision, t)}
                 </Badge>
                 <span className="text-sm text-muted-foreground">
-                  {evaluatePolicies.data.matches.length} matching policies
+                  {t('policies.matchingPolicies', {
+                    count: evaluatePolicies.data.matches.length,
+                  })}
                 </span>
               </div>
               <div className="space-y-2">
@@ -973,7 +1002,7 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
                     <div className="flex items-center gap-2">
                       <div className="font-medium">{match.policyName}</div>
                       <Badge variant={responseVariant(match.responseAction)}>
-                        {match.responseAction}
+                        {responseLabel(match.responseAction, t)}
                       </Badge>
                     </div>
                     <div className="mt-1 text-sm text-muted-foreground">{match.message}</div>
@@ -985,13 +1014,13 @@ export function PolicyManager({ onBack }: PolicyManagerProps) {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setPreviewOpen(false)}>
-              Close
+              {t('policies.close')}
             </Button>
             <Button
               onClick={() => void evaluatePolicies.mutateAsync({ ...previewInput, preview: true })}
               disabled={evaluatePolicies.isPending}
             >
-              {evaluatePolicies.isPending ? 'Evaluating...' : 'Run Preview'}
+              {evaluatePolicies.isPending ? t('policies.evaluating') : t('policies.runPreview')}
             </Button>
           </DialogFooter>
         </DialogContent>

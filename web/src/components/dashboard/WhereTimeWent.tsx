@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/helpers';
 import { formatDuration, type MetricsPeriod } from '@/hooks/useMetrics';
 import { Clock } from 'lucide-react';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface WhereTimeWentProps {
   period: MetricsPeriod;
@@ -41,6 +42,7 @@ interface TaskCostResult {
 }
 
 export function WhereTimeWent({ period }: WhereTimeWentProps) {
+  const { t } = useI18n();
   // Pull task-level cost data which includes project and duration
   const { data: taskCost } = useQuery<TaskCostResult>({
     queryKey: ['task-cost', period],
@@ -55,7 +57,7 @@ export function WhereTimeWent({ period }: WhereTimeWentProps) {
     const byProject = new Map<string, number>();
 
     for (const task of taskCost.tasks) {
-      const project = task.project || 'Unassigned';
+      const project = task.project || t('dashboard.whereTimeWent.unassigned');
       byProject.set(project, (byProject.get(project) || 0) + task.totalDurationMs);
     }
 
@@ -76,12 +78,12 @@ export function WhereTimeWent({ period }: WhereTimeWentProps) {
     <div className="rounded-lg border bg-card p-4">
       <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
         <Clock className="w-4 h-4 text-muted-foreground" />
-        Where Time Went
+        {t('dashboard.whereTimeWent.title')}
       </h3>
 
       {breakdown.length === 0 ? (
         <div className="text-xs text-muted-foreground/50 py-4 text-center">
-          No time data for this period
+          {t('dashboard.whereTimeWent.noData')}
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -109,7 +111,7 @@ export function WhereTimeWent({ period }: WhereTimeWentProps) {
           })}
 
           <div className="pt-2 border-t text-xs text-muted-foreground flex justify-between">
-            <span>Total</span>
+            <span>{t('dashboard.total')}</span>
             <span className="font-medium">{formatDuration(totalMs)}</span>
           </div>
         </div>

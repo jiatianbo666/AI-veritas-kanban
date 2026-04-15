@@ -24,6 +24,7 @@ import { useToast } from '@/hooks/useToast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { WorkflowRunView } from './WorkflowRunView';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface WorkflowRunListProps {
   workflowId: string;
@@ -53,18 +54,19 @@ export function WorkflowRunList({ workflowId, onBack }: WorkflowRunListProps) {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const { toast } = useToast();
+  const { t } = useI18n();
 
   // Fetch runs
   useEffect(() => {
     const fetchRuns = async () => {
       try {
         const response = await fetch(`${API_BASE}/workflows/runs?workflowId=${workflowId}`);
-        if (!response.ok) throw new Error('Failed to fetch workflow runs');
+        if (!response.ok) throw new Error(t('workflows.failedToLoad'));
         const json = await response.json();
         setRuns(json.data ?? json);
       } catch (error) {
         toast({
-          title: '❌ Failed to load workflow runs',
+          title: t('workflows.failedToLoad'),
           description: error instanceof Error ? error.message : 'Unknown error',
         });
       } finally {
@@ -72,7 +74,7 @@ export function WorkflowRunList({ workflowId, onBack }: WorkflowRunListProps) {
       }
     };
     fetchRuns();
-  }, [workflowId, toast]);
+  }, [workflowId, t, toast]);
 
   // Filter runs
   const filteredRuns = useMemo(() => {
@@ -90,23 +92,25 @@ export function WorkflowRunList({ workflowId, onBack }: WorkflowRunListProps) {
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Workflows
+            {t('workflows.backToWorkflows')}
           </Button>
-          <h1 className="text-2xl font-bold">Workflow Runs</h1>
-          <Badge variant="secondary">{filteredRuns.length} runs</Badge>
+          <h1 className="text-2xl font-bold">{t('workflows.runsTitle')}</h1>
+          <Badge variant="secondary">
+            {t('workflows.runsCount', { count: filteredRuns.length })}
+          </Badge>
         </div>
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="All Statuses" />
+            <SelectValue placeholder={t('workflows.allStatuses')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="running">Running</SelectItem>
-            <SelectItem value="completed">Completed</SelectItem>
-            <SelectItem value="failed">Failed</SelectItem>
-            <SelectItem value="blocked">Blocked</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="all">{t('workflows.allStatuses')}</SelectItem>
+            <SelectItem value="running">{t('workflows.statuses.running')}</SelectItem>
+            <SelectItem value="completed">{t('workflows.statuses.completed')}</SelectItem>
+            <SelectItem value="failed">{t('workflows.statuses.failed')}</SelectItem>
+            <SelectItem value="blocked">{t('workflows.statuses.blocked')}</SelectItem>
+            <SelectItem value="pending">{t('workflows.statuses.pending')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -120,7 +124,7 @@ export function WorkflowRunList({ workflowId, onBack }: WorkflowRunListProps) {
         </div>
       ) : filteredRuns.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
-          {statusFilter !== 'all' ? 'No runs match your filter' : 'No runs yet'}
+          {statusFilter !== 'all' ? t('workflows.noRunsMatch') : t('workflows.noRunsYet')}
         </div>
       ) : (
         <div className="space-y-3">
@@ -139,6 +143,7 @@ interface RunCardProps {
 }
 
 function RunCard({ run, onClick }: RunCardProps) {
+  const { t } = useI18n();
   const duration = run.completedAt
     ? Math.floor((new Date(run.completedAt).getTime() - new Date(run.startedAt).getTime()) / 1000)
     : Math.floor((Date.now() - new Date(run.startedAt).getTime()) / 1000);
@@ -150,27 +155,27 @@ function RunCard({ run, onClick }: RunCardProps) {
     pending: {
       icon: Clock,
       color: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200',
-      label: 'Pending',
+      label: t('workflows.statuses.pending'),
     },
     running: {
       icon: PlayCircle,
       color: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
-      label: 'Running',
+      label: t('workflows.statuses.running'),
     },
     completed: {
       icon: CheckCircle2,
       color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-      label: 'Completed',
+      label: t('workflows.statuses.completed'),
     },
     failed: {
       icon: XCircle,
       color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
-      label: 'Failed',
+      label: t('workflows.statuses.failed'),
     },
     blocked: {
       icon: AlertCircle,
       color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
-      label: 'Blocked',
+      label: t('workflows.statuses.blocked'),
     },
   };
 
@@ -203,16 +208,23 @@ function RunCard({ run, onClick }: RunCardProps) {
           </div>
 
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
-            <div>Started: {new Date(run.startedAt).toLocaleString()}</div>
             <div>
-              Duration: {Math.floor(duration / 60)}m {duration % 60}s
+              {t('workflows.started')}: {new Date(run.startedAt).toLocaleString()}
             </div>
-            {run.currentStep && <div>Current: {run.currentStep}</div>}
+            <div>
+              {t('workflows.duration')}: {Math.floor(duration / 60)}m {duration % 60}s
+            </div>
+            {run.currentStep && (
+              <div>
+                {t('workflows.current')}: {run.currentStep}
+              </div>
+            )}
           </div>
 
           <div className="mt-2 flex items-center gap-2">
             <div className="text-sm text-muted-foreground">
-              Progress: {completedSteps}/{totalSteps} steps
+              {t('workflows.progress')}: {completedSteps}/{totalSteps}{' '}
+              {t('workflows.steps', { count: totalSteps })}
             </div>
             <div className="flex-1 max-w-xs h-2 bg-secondary rounded-full overflow-hidden">
               <div
@@ -226,12 +238,16 @@ function RunCard({ run, onClick }: RunCardProps) {
                         ? 'bg-yellow-500'
                         : 'bg-blue-500'
                 )}
-                style={{ width: `${(completedSteps / totalSteps) * 100}%` }}
+                style={{ width: `${totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 0}%` }}
               />
             </div>
           </div>
 
-          {run.error && <div className="mt-2 text-sm text-destructive">Error: {run.error}</div>}
+          {run.error && (
+            <div className="mt-2 text-sm text-destructive">
+              {t('workflows.error')}: {run.error}
+            </div>
+          )}
         </div>
       </div>
     </div>

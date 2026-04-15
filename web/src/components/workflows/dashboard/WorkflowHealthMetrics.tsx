@@ -5,6 +5,7 @@
 import { memo } from 'react';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/hooks/useMetrics';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface WorkflowHealthMetricsProps {
   workflowStats: Array<{
@@ -43,6 +44,7 @@ interface WorkflowHealthCardProps {
 }
 
 const WorkflowHealthCard = memo(function WorkflowHealthCard({ stats }: WorkflowHealthCardProps) {
+  const { t } = useI18n();
   const successRatePercent = (stats.successRate * 100).toFixed(1);
   const healthColor =
     stats.successRate >= 0.8 ? 'green' : stats.successRate >= 0.5 ? 'yellow' : 'red';
@@ -61,26 +63,26 @@ const WorkflowHealthCard = memo(function WorkflowHealthCard({ stats }: WorkflowH
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div>
-              <p className="text-muted-foreground">Runs</p>
+              <p className="text-muted-foreground">{t('workflows.runs')}</p>
               <p className="font-medium">{stats.runs}</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Success Rate</p>
+              <p className="text-muted-foreground">{t('workflows.successRate')}</p>
               <p className="font-medium">{successRatePercent}%</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Completed</p>
+              <p className="text-muted-foreground">{t('workflows.completed')}</p>
               <p className="font-medium text-green-600">{stats.completed}</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Failed</p>
+              <p className="text-muted-foreground">{t('workflows.failed')}</p>
               <p className="font-medium text-red-600">{stats.failed}</p>
             </div>
           </div>
 
           <div className="mt-3 flex items-center gap-2">
             <div className="text-sm text-muted-foreground">
-              Avg Duration: {formatDuration(stats.avgDuration)}
+              {t('workflows.avgDuration')}: {formatDuration(stats.avgDuration)}
             </div>
             <div className="flex-1 max-w-xs h-2 bg-secondary rounded-full overflow-hidden">
               <div

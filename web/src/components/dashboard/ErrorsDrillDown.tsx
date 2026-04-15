@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertTriangle, Clock, Bot, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface ErrorsDrillDownProps {
   period: MetricsPeriod;
@@ -32,6 +33,7 @@ function getPeriodLabel(period: MetricsPeriod): string {
 }
 
 export function ErrorsDrillDown({ period, project, onTaskClick, from, to }: ErrorsDrillDownProps) {
+  const { t } = useI18n();
   const { data: failedRuns, isLoading } = useFailedRuns(period, project, 50, from, to);
 
   if (isLoading) {
@@ -50,8 +52,8 @@ export function ErrorsDrillDown({ period, project, onTaskClick, from, to }: Erro
         <div className="h-12 w-12 mx-auto mb-4 rounded-full bg-green-500/10 flex items-center justify-center">
           <span className="text-green-500 text-xl">✓</span>
         </div>
-        <p className="text-foreground font-medium">All runs successful</p>
-        <p className="text-sm text-muted-foreground mt-1">No failures in the selected period</p>
+        <p className="text-foreground font-medium">{t('dashboard.allRunsSuccessful')}</p>
+        <p className="text-sm text-muted-foreground mt-1">{t('dashboard.noFailuresInPeriod')}</p>
       </div>
     );
   }
@@ -62,7 +64,10 @@ export function ErrorsDrillDown({ period, project, onTaskClick, from, to }: Erro
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <AlertTriangle className="h-4 w-4 text-red-500" />
         <span>
-          {failedRuns.length} failed run(s) in the {getPeriodLabel(period)}
+          {t('dashboard.failedRunsInPeriod', {
+            count: failedRuns.length,
+            period: getPeriodLabel(period),
+          })}
         </span>
       </div>
 
@@ -89,6 +94,7 @@ interface FailedRunRowProps {
 }
 
 function FailedRunRow({ run, onTaskClick }: FailedRunRowProps) {
+  const { t, locale } = useI18n();
   const date = new Date(run.timestamp);
   const canNavigate = run.taskId && onTaskClick;
 
@@ -103,7 +109,7 @@ function FailedRunRow({ run, onTaskClick }: FailedRunRowProps) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-red-500 flex-shrink-0" />
-            <span className="font-medium truncate">{run.taskId || 'Unknown task'}</span>
+            <span className="font-medium truncate">{run.taskId || t('dashboard.unknownTask')}</span>
             {canNavigate && <ExternalLink className="h-3 w-3 text-muted-foreground" />}
           </div>
 
@@ -131,8 +137,8 @@ function FailedRunRow({ run, onTaskClick }: FailedRunRowProps) {
         </div>
 
         <div className="text-xs text-muted-foreground text-right flex-shrink-0">
-          <div>{date.toLocaleDateString()}</div>
-          <div>{date.toLocaleTimeString()}</div>
+          <div>{date.toLocaleDateString(locale)}</div>
+          <div>{date.toLocaleTimeString(locale)}</div>
         </div>
       </div>
     </div>

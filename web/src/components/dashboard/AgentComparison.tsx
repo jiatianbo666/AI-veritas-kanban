@@ -15,6 +15,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useI18n } from '@/contexts/I18nContext';
 interface AgentComparisonData {
   agent: string;
   runs: number;
@@ -54,20 +55,6 @@ const categoryIcons: Record<string, React.ReactNode> = {
   efficiency: <Target className="h-4 w-4 text-purple-500" />,
 };
 
-const categoryLabels: Record<string, string> = {
-  reliability: 'Most Reliable',
-  speed: 'Fastest',
-  cost: 'Cheapest',
-  efficiency: 'Most Efficient',
-};
-
-const categoryTooltips: Record<string, string> = {
-  reliability: 'Highest success rate among qualifying agents',
-  speed: 'Shortest average run duration',
-  cost: 'Lowest estimated cost per run',
-  efficiency: 'Fewest tokens consumed per successful run',
-};
-
 function formatDuration(ms: number): string {
   if (ms === 0) return '—';
   if (ms < 60000) return `${Math.round(ms / 1000)}s`;
@@ -87,6 +74,7 @@ interface AgentComparisonProps {
 }
 
 export function AgentComparison({ project }: AgentComparisonProps) {
+  const { t } = useI18n();
   const period = '7d';
   const [sortField, setSortField] = useState<SortField>('runs');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -169,10 +157,13 @@ export function AgentComparison({ project }: AgentComparisonProps) {
       {/* Header */}
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-medium">Agent Comparison</h3>
+          <h3 className="text-sm font-medium">{t('dashboard.widgetTitles.agentComparison')}</h3>
           {data && (
             <span className="text-xs text-muted-foreground">
-              ({data.qualifyingAgents} of {data.totalAgents} agents with 3+ runs)
+              {t('dashboard.comparison.qualifyingAgents', {
+                qualifying: data.qualifyingAgents,
+                total: data.totalAgents,
+              })}
             </span>
           )}
         </div>
@@ -189,14 +180,14 @@ export function AgentComparison({ project }: AgentComparisonProps) {
 
         {error && (
           <div className="text-sm text-destructive text-center py-4">
-            Failed to load agent comparison data
+            {t('dashboard.comparison.loadFailed')}
           </div>
         )}
 
         {data && data.qualifyingAgents === 0 && (
           <div className="text-center py-8 text-muted-foreground">
-            <p className="text-sm">No agents have enough runs for comparison</p>
-            <p className="text-xs mt-1">Minimum 3 runs required per agent</p>
+            <p className="text-sm">{t('dashboard.comparison.noAgents')}</p>
+            <p className="text-xs mt-1">{t('dashboard.comparison.minRuns')}</p>
           </div>
         )}
 
@@ -213,7 +204,7 @@ export function AgentComparison({ project }: AgentComparisonProps) {
                           <div className="flex items-center gap-2 mb-1">
                             {categoryIcons[rec.category]}
                             <span className="text-xs font-medium text-muted-foreground">
-                              {categoryLabels[rec.category]}
+                              {t(`dashboard.comparison.labels.${rec.category}`)}
                             </span>
                           </div>
                           <div className="font-semibold text-sm">{rec.agent}</div>
@@ -223,7 +214,7 @@ export function AgentComparison({ project }: AgentComparisonProps) {
                       <TooltipContent side="bottom" className="max-w-[200px]">
                         <p className="text-xs">{rec.reason}</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          {categoryTooltips[rec.category]}
+                          {t(`dashboard.comparison.tooltips.${rec.category}`)}
                         </p>
                       </TooltipContent>
                     </Tooltip>
@@ -237,13 +228,18 @@ export function AgentComparison({ project }: AgentComparisonProps) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-muted-foreground text-left">
-                    <th className="pb-2 pr-4 font-medium">Agent</th>
+                    <th className="pb-2 pr-4 font-medium">
+                      {t('dashboard.comparison.headers.agent')}
+                    </th>
                     <th className="pb-2 px-2 font-medium text-right">
-                      <SortHeader field="runs" label="Runs" />
+                      <SortHeader field="runs" label={t('dashboard.comparison.headers.runs')} />
                     </th>
                     <th className="pb-2 px-2 font-medium text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <SortHeader field="successRate" label="Success" />
+                        <SortHeader
+                          field="successRate"
+                          label={t('dashboard.comparison.headers.success')}
+                        />
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger>
@@ -251,7 +247,7 @@ export function AgentComparison({ project }: AgentComparisonProps) {
                             </TooltipTrigger>
                             <TooltipContent>
                               <p className="text-xs">
-                                Percentage of runs that completed successfully
+                                {t('dashboard.comparison.tooltips.success')}
                               </p>
                             </TooltipContent>
                           </Tooltip>
@@ -260,22 +256,10 @@ export function AgentComparison({ project }: AgentComparisonProps) {
                     </th>
                     <th className="pb-2 px-2 font-medium text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <SortHeader field="avgDurationMs" label="Avg Time" />
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger>
-                              <Info className="h-3 w-3 text-muted-foreground" />
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p className="text-xs">Average run duration (lower is better)</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
-                    </th>
-                    <th className="pb-2 px-2 font-medium text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <SortHeader field="avgTokensPerRun" label="Avg Tokens" />
+                        <SortHeader
+                          field="avgDurationMs"
+                          label={t('dashboard.comparison.headers.avgTime')}
+                        />
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger>
@@ -283,7 +267,27 @@ export function AgentComparison({ project }: AgentComparisonProps) {
                             </TooltipTrigger>
                             <TooltipContent>
                               <p className="text-xs">
-                                Average tokens per run (lower is more efficient)
+                                {t('dashboard.comparison.tooltips.avgTime')}
+                              </p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    </th>
+                    <th className="pb-2 px-2 font-medium text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <SortHeader
+                          field="avgTokensPerRun"
+                          label={t('dashboard.comparison.headers.avgTokens')}
+                        />
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <Info className="h-3 w-3 text-muted-foreground" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p className="text-xs">
+                                {t('dashboard.comparison.tooltips.avgTokens')}
                               </p>
                             </TooltipContent>
                           </Tooltip>
@@ -292,14 +296,19 @@ export function AgentComparison({ project }: AgentComparisonProps) {
                     </th>
                     <th className="pb-2 pl-2 font-medium text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <SortHeader field="avgCostPerRun" label="Avg Cost" />
+                        <SortHeader
+                          field="avgCostPerRun"
+                          label={t('dashboard.comparison.headers.avgCost')}
+                        />
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger>
                               <Info className="h-3 w-3 text-muted-foreground" />
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p className="text-xs">Estimated cost per run (lower is cheaper)</p>
+                              <p className="text-xs">
+                                {t('dashboard.comparison.tooltips.avgCost')}
+                              </p>
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>

@@ -21,6 +21,7 @@ import {
   Clock,
   HardDrive,
 } from 'lucide-react';
+import { useI18n } from '@/contexts/I18nContext';
 
 // ─── API Client ──────────────────────────────────────────────────
 
@@ -63,7 +64,9 @@ const docsApi = {
     });
     return handleResponse<void>(resp);
   },
-  search: async (q: string): Promise<Array<{ file: DocFile; matches: Array<{ line: number; text: string }> }>> => {
+  search: async (
+    q: string
+  ): Promise<Array<{ file: DocFile; matches: Array<{ line: number; text: string }> }>> => {
     const resp = await fetch(`${API_BASE}/docs/search?q=${encodeURIComponent(q)}`);
     return handleResponse(resp);
   },
@@ -81,17 +84,21 @@ function formatSize(bytes: number): string {
   return `${(bytes / 1048576).toFixed(1)}MB`;
 }
 
-function formatTimeAgo(ts: string): string {
+function formatTimeAgo(
+  ts: string,
+  t: (key: string, params?: Record<string, string | number>) => string
+): string {
   const seconds = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
+  if (seconds < 60) return t('docs.timeAgo.justNow');
+  if (seconds < 3600) return t('docs.timeAgo.minutes', { count: Math.floor(seconds / 60) });
+  if (seconds < 86400) return t('docs.timeAgo.hours', { count: Math.floor(seconds / 3600) });
+  return t('docs.timeAgo.days', { count: Math.floor(seconds / 86400) });
 }
 
 // ─── Component ───────────────────────────────────────────────────
 
 export function DocsViewer() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedDir, setSelectedDir] = useState<string | undefined>();
@@ -191,7 +198,7 @@ export function DocsViewer() {
             <input
               type="text"
               className="w-full text-xs pl-8 pr-3 py-1.5 rounded border bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-              placeholder="Search docs..."
+              placeholder={t('docs.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -202,7 +209,7 @@ export function DocsViewer() {
         <div className="px-3 py-2 border-b">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-              Folders
+              {t('docs.folders')}
             </span>
             <button
               className="text-muted-foreground hover:text-foreground transition-colors"
@@ -214,18 +221,22 @@ export function DocsViewer() {
           <div className="space-y-0.5">
             <button
               className={`flex items-center gap-1.5 w-full text-left text-xs px-2 py-1 rounded transition-colors ${
-                !selectedDir ? 'bg-muted text-foreground font-medium' : 'text-muted-foreground hover:bg-muted/50'
+                !selectedDir
+                  ? 'bg-muted text-foreground font-medium'
+                  : 'text-muted-foreground hover:bg-muted/50'
               }`}
               onClick={() => setSelectedDir(undefined)}
             >
               <FolderOpen className="w-3 h-3" />
-              All Docs
+              {t('docs.allDocs')}
             </button>
             {directories.map((dir) => (
               <button
                 key={dir}
                 className={`flex items-center gap-1.5 w-full text-left text-xs px-2 py-1 rounded transition-colors ${
-                  selectedDir === dir ? 'bg-muted text-foreground font-medium' : 'text-muted-foreground hover:bg-muted/50'
+                  selectedDir === dir
+                    ? 'bg-muted text-foreground font-medium'
+                    : 'text-muted-foreground hover:bg-muted/50'
                 }`}
                 onClick={() => setSelectedDir(dir)}
               >
@@ -242,7 +253,7 @@ export function DocsViewer() {
             <input
               type="text"
               className="w-full text-xs px-2 py-1 rounded border bg-background focus:outline-none focus:ring-1 focus:ring-ring mb-1"
-              placeholder="filename.md"
+              placeholder={t('docs.newFilePlaceholder')}
               value={newFileName}
               onChange={(e) => setNewFileName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
@@ -250,10 +261,13 @@ export function DocsViewer() {
             />
             <div className="flex gap-1">
               <button className="text-[10px] text-green-500 hover:underline" onClick={handleCreate}>
-                Create
+                {t('docs.create')}
               </button>
-              <button className="text-[10px] text-muted-foreground hover:underline" onClick={() => setCreating(false)}>
-                Cancel
+              <button
+                className="text-[10px] text-muted-foreground hover:underline"
+                onClick={() => setCreating(false)}
+              >
+                {t('docs.cancel')}
               </button>
             </div>
           </div>
@@ -279,14 +293,14 @@ export function DocsViewer() {
                 <div className="text-xs font-medium truncate">{file.name}</div>
                 <div className="text-[10px] text-muted-foreground/60 flex items-center gap-2">
                   <span>{formatSize(file.size)}</span>
-                  <span>{formatTimeAgo(file.modified)}</span>
+                  <span>{formatTimeAgo(file.modified, t)}</span>
                 </div>
               </div>
             </button>
           ))}
           {displayFiles.length === 0 && (
             <div className="text-xs text-muted-foreground/40 text-center py-8">
-              {searchQuery ? 'No matches found' : 'No docs yet'}
+              {searchQuery ? t('docs.noMatchesFound') : t('docs.noDocsYet')}
             </div>
           )}
         </div>
@@ -294,7 +308,7 @@ export function DocsViewer() {
         {/* Stats footer */}
         <div className="px-3 py-2 border-t text-[10px] text-muted-foreground/50 flex items-center gap-2">
           <HardDrive className="w-3 h-3" />
-          {files.length} files
+          {t('docs.filesCount', { count: files.length })}
         </div>
       </div>
 
@@ -308,7 +322,7 @@ export function DocsViewer() {
                 <h2 className="text-sm font-semibold truncate">{selectedFile.name}</h2>
                 <div className="text-[10px] text-muted-foreground flex items-center gap-2">
                   <Clock className="w-3 h-3" />
-                  Modified {formatTimeAgo(selectedFile.modified)}
+                  {t('docs.modified', { value: formatTimeAgo(selectedFile.modified, t) })}
                   <span>·</span>
                   <span>{formatSize(selectedFile.size)}</span>
                   <span>·</span>
@@ -324,14 +338,14 @@ export function DocsViewer() {
                       disabled={saveMutation.isPending}
                     >
                       <Save className="w-3 h-3" />
-                      {saveMutation.isPending ? 'Saving...' : 'Save'}
+                      {saveMutation.isPending ? t('docs.saving') : t('docs.save')}
                     </button>
                     <button
                       className="flex items-center gap-1 text-xs px-2 py-1 rounded border hover:bg-muted transition-colors"
                       onClick={() => setEditing(false)}
                     >
                       <X className="w-3 h-3" />
-                      Cancel
+                      {t('docs.cancel')}
                     </button>
                   </>
                 ) : (
@@ -341,12 +355,12 @@ export function DocsViewer() {
                       onClick={startEditing}
                     >
                       <Edit3 className="w-3 h-3" />
-                      Edit
+                      {t('docs.edit')}
                     </button>
                     <button
                       className="flex items-center gap-1 text-xs px-2 py-1 rounded border hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-colors"
                       onClick={() => {
-                        if (confirm(`Delete ${selectedFile.name}?`)) {
+                        if (confirm(t('docs.deleteFileConfirm', { name: selectedFile.name }))) {
                           deleteMutation.mutate(selectedFile.path);
                         }
                       }}
@@ -381,8 +395,8 @@ export function DocsViewer() {
           <div className="flex-1 flex items-center justify-center text-muted-foreground/30">
             <div className="text-center">
               <FileText className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <div className="text-sm">Select a document to view</div>
-              <div className="text-xs mt-1">or create a new one with the + button</div>
+              <div className="text-sm">{t('docs.selectDocument')}</div>
+              <div className="text-xs mt-1">{t('docs.createHint')}</div>
             </div>
           </div>
         )}

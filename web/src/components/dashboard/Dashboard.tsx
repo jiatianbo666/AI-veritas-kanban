@@ -31,6 +31,7 @@ import { HourlyActivityChart } from './HourlyActivityChart';
 import { WallTimeToggle } from './WallTimeToggle';
 import { SessionMetrics } from './SessionMetrics';
 import { EnforcementIndicator } from './EnforcementIndicator';
+import { useI18n } from '@/contexts/I18nContext';
 
 // Trend indicator component
 // direction: 'up' always means improvement, 'down' means decline (from backend)
@@ -116,6 +117,7 @@ function StatRow({ label, value, subLabel, highlight }: StatRowProps) {
 }
 
 export function Dashboard() {
+  const { t, locale } = useI18n();
   const [period, setPeriod] = useState<MetricsPeriod>('7d');
   const [customFrom, setCustomFrom] = useState<string | undefined>();
   const [customTo, setCustomTo] = useState<string | undefined>();
@@ -158,19 +160,21 @@ export function Dashboard() {
   const projects = projectsList.filter((p) => projectIds.includes(p.id));
 
   if (error) {
-    return <div className="p-4 text-center text-destructive">Failed to load metrics</div>;
+    return (
+      <div className="p-4 text-center text-destructive">{t('dashboard.failedToLoadMetrics')}</div>
+    );
   }
 
   const getDrillDownTitle = () => {
     switch (drillDown) {
       case 'tasks':
-        return 'Task Details';
+        return t('dashboard.taskDetails');
       case 'errors':
-        return 'Failed Runs';
+        return t('dashboard.failedRuns');
       case 'tokens':
-        return 'Token Usage Breakdown';
+        return t('dashboard.tokenUsageBreakdown');
       case 'duration':
-        return 'Run Duration Breakdown';
+        return t('dashboard.runDurationBreakdown');
       default:
         return '';
     }
@@ -204,7 +208,9 @@ export function Dashboard() {
         <EnforcementIndicator />
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <RefreshCw className={cn('h-3 w-3', isFetching && 'animate-spin')} />
-          {isFetching ? 'Refreshing...' : `Updated ${new Date(dataUpdatedAt).toLocaleTimeString()}`}
+          {isFetching
+            ? t('dashboard.refreshing')
+            : t('dashboard.updated', { value: new Date(dataUpdatedAt).toLocaleTimeString(locale) })}
         </div>
       </div>
 
@@ -227,9 +233,9 @@ export function Dashboard() {
         ) : metrics ? (
           metrics.runs.runs === 0 ? (
             <div className="rounded-lg border bg-muted/20 p-8 text-center">
-              <p className="text-muted-foreground">No agent runs recorded in this period</p>
+              <p className="text-muted-foreground">{t('dashboard.noRuns')}</p>
               <p className="text-xs text-muted-foreground mt-1">
-                Runs will appear here once telemetry data is collected
+                {t('dashboard.noRunsDescription')}
               </p>
             </div>
           ) : (
@@ -239,7 +245,7 @@ export function Dashboard() {
                 <StatCard
                   title={
                     <div className="flex items-center justify-between">
-                      <span>Token Usage</span>
+                      <span>{t('dashboard.widgetTitles.tokenUsage')}</span>
                       <TrendIndicator
                         direction={metrics.trends.tokensTrend}
                         change={metrics.trends.tokensChange}
@@ -249,14 +255,28 @@ export function Dashboard() {
                   onClick={() => setDrillDown('tokens')}
                   clickable
                 >
-                  <StatRow label="Total" value={formatTokens(metrics.tokens.totalTokens)} />
-                  <StatRow label="Input" value={formatTokens(metrics.tokens.inputTokens)} />
-                  <StatRow label="Output" value={formatTokens(metrics.tokens.outputTokens)} />
+                  <StatRow
+                    label={t('dashboard.total')}
+                    value={formatTokens(metrics.tokens.totalTokens)}
+                  />
+                  <StatRow
+                    label={t('dashboard.input')}
+                    value={formatTokens(metrics.tokens.inputTokens)}
+                  />
+                  <StatRow
+                    label={t('dashboard.output')}
+                    value={formatTokens(metrics.tokens.outputTokens)}
+                  />
                   {metrics.tokens.cacheTokens > 0 && (
-                    <StatRow label="Cache" value={formatTokens(metrics.tokens.cacheTokens)} />
+                    <StatRow
+                      label={t('dashboard.cache')}
+                      value={formatTokens(metrics.tokens.cacheTokens)}
+                    />
                   )}
                   <div className="pt-2 border-t mt-2">
-                    <div className="text-xs text-muted-foreground mb-1">Per Run</div>
+                    <div className="text-xs text-muted-foreground mb-1">
+                      {t('dashboard.perRun')}
+                    </div>
                     <div className="flex justify-between text-sm">
                       <span>p50: {formatTokens(metrics.tokens.perSuccessfulRun.p50)}</span>
                       <span>p95: {formatTokens(metrics.tokens.perSuccessfulRun.p95)}</span>
@@ -270,7 +290,7 @@ export function Dashboard() {
                 <StatCard
                   title={
                     <div className="flex items-center justify-between">
-                      <span>Run Duration</span>
+                      <span>{t('dashboard.widgetTitles.runDuration')}</span>
                       <TrendIndicator
                         direction={metrics.trends.durationTrend}
                         change={metrics.trends.durationChange}
@@ -280,8 +300,11 @@ export function Dashboard() {
                   onClick={() => setDrillDown('duration')}
                   clickable
                 >
-                  <StatRow label="Runs" value={metrics.duration.runs} />
-                  <StatRow label="Average" value={formatDuration(metrics.duration.avgMs)} />
+                  <StatRow label={t('dashboard.runs')} value={metrics.duration.runs} />
+                  <StatRow
+                    label={t('dashboard.average')}
+                    value={formatDuration(metrics.duration.avgMs)}
+                  />
                   <div className="pt-2 border-t mt-2">
                     <div className="flex justify-between text-sm">
                       <div>
@@ -325,19 +348,21 @@ export function Dashboard() {
           {/* Cost per Task */}
           {widgets.showCostPerTask && (
             <div className="rounded-lg border bg-card p-4">
-              <h3 className="text-sm font-medium text-muted-foreground mb-3">Cost per Task</h3>
+              <h3 className="text-sm font-medium text-muted-foreground mb-3">
+                {t('dashboard.widgetTitles.costPerTask')}
+              </h3>
               {taskCost ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Total Cost</span>
+                    <span className="text-muted-foreground">{t('dashboard.totalCost')}</span>
                     <span className="font-bold text-lg">${taskCost.totalCost.toFixed(2)}</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Avg per Task</span>
+                    <span className="text-muted-foreground">{t('dashboard.avgPerTask')}</span>
                     <span className="font-semibold">${taskCost.avgCostPerTask.toFixed(2)}</span>
                   </div>
                   <div className="flex items-center justify-between text-sm pb-2 border-b">
-                    <span className="text-muted-foreground">Tasks with Cost</span>
+                    <span className="text-muted-foreground">{t('dashboard.tasksWithCost')}</span>
                     <span className="font-semibold">{taskCost.tasks.length}</span>
                   </div>
                   <div className="space-y-1.5 max-h-[200px] overflow-y-auto">
@@ -371,11 +396,13 @@ export function Dashboard() {
           {/* Agent Utilization */}
           {widgets.showAgentUtilization && (
             <div className="rounded-lg border bg-card p-4">
-              <h3 className="text-sm font-medium text-muted-foreground mb-3">Agent Utilization</h3>
+              <h3 className="text-sm font-medium text-muted-foreground mb-3">
+                {t('dashboard.widgetTitles.agentUtilization')}
+              </h3>
               {utilization ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground text-sm">Overall</span>
+                    <span className="text-muted-foreground text-sm">{t('dashboard.overall')}</span>
                     <span
                       className={cn(
                         'font-bold text-lg',
@@ -390,14 +417,14 @@ export function Dashboard() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Active Time</span>
+                    <span className="text-muted-foreground">{t('dashboard.activeTime')}</span>
                     <span className="font-semibold">
                       {formatDuration(utilization.totalActiveMs)}
                     </span>
                   </div>
                   <div className="border-t pt-2 space-y-1.5 max-h-[200px] overflow-y-auto">
                     <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
-                      Daily
+                      {t('dashboard.daily')}
                     </div>
                     {utilization.daily.map((d) => (
                       <div key={d.date} className="flex items-center gap-2 text-sm">

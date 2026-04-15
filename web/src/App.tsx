@@ -16,6 +16,7 @@ import { SkipToContent } from './components/shared/SkipToContent';
 import { LiveAnnouncerProvider } from './components/shared/LiveAnnouncer';
 import { FloatingChat } from './components/chat/FloatingChat';
 import { SystemHealthBar } from './components/layout/SystemHealthBar';
+import { useI18n } from './contexts/I18nContext';
 
 // Lazy-load ActivityFeed and BacklogPage to keep initial bundle small
 const ActivityFeed = lazy(() =>
@@ -75,13 +76,14 @@ const PolicyManager = lazy(() =>
 /** Renders the current view (board, activity feed, or backlog). */
 function MainContent() {
   const { view, setView, navigateToTask } = useView();
+  const { t } = useI18n();
 
   if (view === 'activity') {
     return (
       <Suspense
         fallback={
           <div className="flex items-center justify-center py-16">
-            <span className="text-muted-foreground">Loading activity feed…</span>
+            <span className="text-muted-foreground">{t('app.loadingActivityFeed')}</span>
           </div>
         }
       >
@@ -98,7 +100,7 @@ function MainContent() {
       <Suspense
         fallback={
           <div className="flex items-center justify-center py-16">
-            <span className="text-muted-foreground">Loading backlog…</span>
+            <span className="text-muted-foreground">{t('app.loadingBacklog')}</span>
           </div>
         }
       >
@@ -112,7 +114,7 @@ function MainContent() {
       <Suspense
         fallback={
           <div className="flex items-center justify-center py-16">
-            <span className="text-muted-foreground">Loading archive…</span>
+            <span className="text-muted-foreground">{t('app.loadingArchive')}</span>
           </div>
         }
       >
@@ -126,7 +128,7 @@ function MainContent() {
       <Suspense
         fallback={
           <div className="flex items-center justify-center py-16">
-            <span className="text-muted-foreground">Loading templates…</span>
+            <span className="text-muted-foreground">{t('app.loadingTemplates')}</span>
           </div>
         }
       >
@@ -140,7 +142,7 @@ function MainContent() {
       <Suspense
         fallback={
           <div className="flex items-center justify-center py-16">
-            <span className="text-muted-foreground">Loading workflows…</span>
+            <span className="text-muted-foreground">{t('app.loadingWorkflows')}</span>
           </div>
         }
       >
@@ -154,7 +156,7 @@ function MainContent() {
       <Suspense
         fallback={
           <div className="flex items-center justify-center py-16">
-            <span className="text-muted-foreground">Loading drift monitor…</span>
+            <span className="text-muted-foreground">{t('app.loadingDriftMonitor')}</span>
           </div>
         }
       >
@@ -168,7 +170,7 @@ function MainContent() {
       <Suspense
         fallback={
           <div className="flex items-center justify-center py-16">
-            <span className="text-muted-foreground">Loading decisions…</span>
+            <span className="text-muted-foreground">{t('app.loadingDecisions')}</span>
           </div>
         }
       >
@@ -182,7 +184,7 @@ function MainContent() {
       <Suspense
         fallback={
           <div className="flex items-center justify-center py-16">
-            <span className="text-muted-foreground">Loading scoring…</span>
+            <span className="text-muted-foreground">{t('app.loadingScoring')}</span>
           </div>
         }
       >
@@ -196,7 +198,7 @@ function MainContent() {
       <Suspense
         fallback={
           <div className="flex items-center justify-center py-16">
-            <span className="text-muted-foreground">Loading policies…</span>
+            <span className="text-muted-foreground">{t('app.loadingPolicies')}</span>
           </div>
         }
       >

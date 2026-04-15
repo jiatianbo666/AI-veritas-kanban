@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <script>
       // Apply theme immediately to prevent flash — default dark
       (function() {
         var t = localStorage.getItem('veritas-kanban-theme');
         if (t !== 'light') document.documentElement.classList.add('dark');
+        var lang = localStorage.getItem('veritas-kanban-language');
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
       })();
     </script>
     <meta charset="UTF-8" />

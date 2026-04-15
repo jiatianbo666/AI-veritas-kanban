@@ -182,6 +182,8 @@ afterEach(() => {
 // ── Tests ────────────────────────────────────────────────────
 
 describe('KanbanBoard', () => {
+  const errorLoading = /Error loading tasks|加载任务失败/;
+
   it('shows loading skeleton when data is loading', () => {
     mockUseTasks = () => ({ data: undefined, isLoading: true, error: null });
     renderBoard();
@@ -191,7 +193,7 @@ describe('KanbanBoard', () => {
   it('shows error message when fetching fails', () => {
     mockUseTasks = () => ({ data: undefined, isLoading: false, error: new Error('Network error') });
     renderBoard();
-    expect(screen.getByText('Error loading tasks')).toBeDefined();
+    expect(screen.getByText(errorLoading)).toBeDefined();
     expect(screen.getByText('Network error')).toBeDefined();
   });
 
@@ -218,10 +220,10 @@ describe('KanbanBoard', () => {
     mockUseTasks = () => ({ data: mockTasks, isLoading: false, error: null });
     renderBoard();
 
-    expect(screen.getAllByText('To Do').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('In Progress').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Blocked').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Done').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/To Do|待办/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/In Progress|进行中/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Blocked|已阻塞/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Done|已完成/).length).toBeGreaterThan(0);
   });
 
   it('renders empty board when no tasks', () => {

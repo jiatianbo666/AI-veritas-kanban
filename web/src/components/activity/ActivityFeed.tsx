@@ -16,6 +16,7 @@ import {
 } from '@/hooks/useStatusHistory';
 import { useActivityFeed, type Activity } from '@/hooks/useActivity';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 // Kanban column colors
 function getColumnColor(status: string): string {
@@ -36,12 +37,13 @@ function getColumnColor(status: string): string {
 // ─── Daily Summary ───────────────────────────────────────────────────────────
 
 function DailySummaryPanel() {
+  const { t } = useI18n();
   const { data: summary, isLoading } = useDailySummary();
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <span className="text-muted-foreground">Loading daily summary…</span>
+        <span className="text-muted-foreground">{t('activity.loadingDailySummary')}</span>
       </div>
     );
   }
@@ -50,7 +52,7 @@ function DailySummaryPanel() {
     return (
       <div className="text-center py-16">
         <Coffee className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
-        <p className="text-lg font-medium text-muted-foreground">No data for today</p>
+        <p className="text-lg font-medium text-muted-foreground">{t('activity.noDataToday')}</p>
       </div>
     );
   }
@@ -65,7 +67,7 @@ function DailySummaryPanel() {
         <div className="p-4 rounded-lg border bg-card">
           <div className="flex items-center gap-2 mb-2">
             <Zap className="h-5 w-5 text-green-500" />
-            <span className="text-sm text-muted-foreground">Active Time</span>
+            <span className="text-sm text-muted-foreground">{t('activity.activeTime')}</span>
           </div>
           <div className="text-2xl font-bold text-green-500">
             {formatDurationMs(summary.activeMs)}
@@ -74,7 +76,7 @@ function DailySummaryPanel() {
         <div className="p-4 rounded-lg border bg-card">
           <div className="flex items-center gap-2 mb-2">
             <Coffee className="h-5 w-5 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">Idle Time</span>
+            <span className="text-sm text-muted-foreground">{t('activity.idleTime')}</span>
           </div>
           <div className="text-2xl font-bold text-muted-foreground">
             {formatDurationMs(summary.idleMs)}
@@ -83,7 +85,7 @@ function DailySummaryPanel() {
         <div className="p-4 rounded-lg border bg-card">
           <div className="flex items-center gap-2 mb-2">
             <ActivityIcon className="h-5 w-5 text-primary" />
-            <span className="text-sm text-muted-foreground">Utilization</span>
+            <span className="text-sm text-muted-foreground">{t('activity.utilization')}</span>
           </div>
           <div className="text-2xl font-bold">{activePercent}%</div>
         </div>
@@ -147,6 +149,7 @@ interface UnifiedEntry {
 }
 
 function StatusHistoryPanel({ onTaskClick }: StatusHistoryPanelProps) {
+  const { t } = useI18n();
   const { data: agentHistory, isLoading: agentLoading } = useStatusHistory(100);
   const { data: taskActivity, isLoading: taskLoading } = useActivityFeed(100, {
     type: 'status_changed',
@@ -207,7 +210,7 @@ function StatusHistoryPanel({ onTaskClick }: StatusHistoryPanelProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <span className="text-muted-foreground">Loading status history…</span>
+        <span className="text-muted-foreground">{t('activity.loadingStatusHistory')}</span>
       </div>
     );
   }
@@ -216,7 +219,7 @@ function StatusHistoryPanel({ onTaskClick }: StatusHistoryPanelProps) {
     return (
       <div className="text-center py-16">
         <ArrowRightLeft className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
-        <p className="text-lg font-medium text-muted-foreground">No status changes recorded</p>
+        <p className="text-lg font-medium text-muted-foreground">{t('activity.noStatusChanges')}</p>
       </div>
     );
   }
@@ -230,8 +233,8 @@ function StatusHistoryPanel({ onTaskClick }: StatusHistoryPanelProps) {
         yesterday.setDate(yesterday.getDate() - 1);
 
         let label: string;
-        if (d.toDateString() === today.toDateString()) label = 'Today';
-        else if (d.toDateString() === yesterday.toDateString()) label = 'Yesterday';
+        if (d.toDateString() === today.toDateString()) label = t('activity.today');
+        else if (d.toDateString() === yesterday.toDateString()) label = t('activity.yesterday');
         else
           label = d.toLocaleDateString(undefined, {
             weekday: 'long',
@@ -307,7 +310,7 @@ function StatusHistoryPanel({ onTaskClick }: StatusHistoryPanelProps) {
                           onTaskClick && 'hover:underline',
                           titleColor
                         )}
-                        title={entry.taskTitle || 'No task'}
+                        title={entry.taskTitle || t('activity.noTask')}
                       >
                         {entry.taskTitle || '—'}
                       </span>
@@ -336,16 +339,17 @@ interface ActivityFeedProps {
 }
 
 export function ActivityFeed({ onBack, onTaskClick }: ActivityFeedProps) {
+  const { t } = useI18n();
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <Button variant="ghost" size="icon" onClick={onBack} title="Back to board">
+        <Button variant="ghost" size="icon" onClick={onBack} title={t('activity.backToBoard')}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div className="flex items-center gap-2">
           <ActivityIcon className="h-6 w-6 text-primary" />
-          <h2 className="text-2xl font-bold">Activity</h2>
+          <h2 className="text-2xl font-bold">{t('activity.title')}</h2>
         </div>
       </div>
 

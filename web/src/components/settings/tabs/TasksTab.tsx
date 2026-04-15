@@ -8,10 +8,12 @@ import {
 import { useFeatureSettings, useDebouncedFeatureUpdate } from '@/hooks/useFeatureSettings';
 import { DEFAULT_FEATURE_SETTINGS } from '@veritas-kanban/shared';
 import { SettingRow, ToggleRow, NumberRow, SectionHeader, SaveIndicator } from '../shared';
+import { useI18n } from '@/contexts/I18nContext';
 
 export function TasksTab() {
   const { settings } = useFeatureSettings();
   const { debouncedUpdate, isPending } = useDebouncedFeatureUpdate();
+  const { t } = useI18n();
 
   const update = (key: string, value: any) => {
     debouncedUpdate({ tasks: { [key]: value } });
@@ -32,21 +34,21 @@ export function TasksTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <SectionHeader title="Task Behavior" onReset={resetTasks} />
+        <SectionHeader title={t('settings.tasks.title')} onReset={resetTasks} />
         <SaveIndicator isPending={isPending} />
       </div>
       <div className="divide-y">
         <ToggleRow
-          label="Time Tracking"
-          description="Enable time tracking on tasks"
+          label={t('settings.tasks.timeTracking')}
+          description={t('settings.tasks.timeTrackingDescription')}
           checked={
             settings.tasks?.enableTimeTracking ?? DEFAULT_FEATURE_SETTINGS.tasks.enableTimeTracking
           }
           onCheckedChange={(v) => update('enableTimeTracking', v)}
         />
         <ToggleRow
-          label="Auto-Complete on Subtasks"
-          description="Automatically complete parent when all subtasks are done"
+          label={t('settings.tasks.autoCompleteSubtasks')}
+          description={t('settings.tasks.autoCompleteSubtasksDescription')}
           checked={
             settings.tasks?.enableSubtaskAutoComplete ??
             DEFAULT_FEATURE_SETTINGS.tasks.enableSubtaskAutoComplete
@@ -54,16 +56,16 @@ export function TasksTab() {
           onCheckedChange={(v) => update('enableSubtaskAutoComplete', v)}
         />
         <ToggleRow
-          label="Dependencies"
-          description="Enable task dependency tracking"
+          label={t('settings.tasks.dependencies')}
+          description={t('settings.tasks.dependenciesDescription')}
           checked={
             settings.tasks?.enableDependencies ?? DEFAULT_FEATURE_SETTINGS.tasks.enableDependencies
           }
           onCheckedChange={(v) => update('enableDependencies', v)}
         />
         <ToggleRow
-          label="Attachments"
-          description="Allow file attachments on tasks"
+          label={t('settings.tasks.attachments')}
+          description={t('settings.tasks.attachmentsDescription')}
           checked={
             settings.tasks?.enableAttachments ?? DEFAULT_FEATURE_SETTINGS.tasks.enableAttachments
           }
@@ -73,8 +75,8 @@ export function TasksTab() {
           DEFAULT_FEATURE_SETTINGS.tasks.enableAttachments) && (
           <>
             <NumberRow
-              label="Max File Size"
-              description="Maximum size per attachment"
+              label={t('settings.tasks.maxFileSize')}
+              description={t('settings.tasks.maxFileSizeDescription')}
               value={Math.round(
                 (settings.tasks?.attachmentMaxFileSize ??
                   DEFAULT_FEATURE_SETTINGS.tasks.attachmentMaxFileSize) /
@@ -88,8 +90,8 @@ export function TasksTab() {
               maxLength={4}
             />
             <NumberRow
-              label="Max Files Per Task"
-              description="Maximum number of attachments per task"
+              label={t('settings.tasks.maxFilesPerTask')}
+              description={t('settings.tasks.maxFilesPerTaskDescription')}
               value={
                 settings.tasks?.attachmentMaxPerTask ??
                 DEFAULT_FEATURE_SETTINGS.tasks.attachmentMaxPerTask
@@ -101,8 +103,8 @@ export function TasksTab() {
               maxLength={4}
             />
             <NumberRow
-              label="Max Total Size"
-              description="Maximum total attachment size per task"
+              label={t('settings.tasks.maxTotalSize')}
+              description={t('settings.tasks.maxTotalSizeDescription')}
               value={Math.round(
                 (settings.tasks?.attachmentMaxTotalSize ??
                   DEFAULT_FEATURE_SETTINGS.tasks.attachmentMaxTotalSize) /
@@ -118,14 +120,14 @@ export function TasksTab() {
           </>
         )}
         <ToggleRow
-          label="Comments"
-          description="Enable comments on tasks"
+          label={t('settings.tasks.comments')}
+          description={t('settings.tasks.commentsDescription')}
           checked={settings.tasks?.enableComments ?? DEFAULT_FEATURE_SETTINGS.tasks.enableComments}
           onCheckedChange={(v) => update('enableComments', v)}
         />
         <ToggleRow
-          label="Require Deliverable for Done"
-          description="Prevent tasks from being marked done without at least one deliverable"
+          label={t('settings.tasks.requireDeliverable')}
+          description={t('settings.tasks.requireDeliverableDescription')}
           checked={
             settings.tasks?.requireDeliverableForDone ??
             DEFAULT_FEATURE_SETTINGS.tasks.requireDeliverableForDone
@@ -133,8 +135,8 @@ export function TasksTab() {
           onCheckedChange={(v) => update('requireDeliverableForDone', v)}
         />
         <NumberRow
-          label="Auto-save Delay"
-          description="Delay before saving changes (ms)"
+          label={t('settings.tasks.autoSaveDelay')}
+          description={t('settings.tasks.autoSaveDelayDescription')}
           value={settings.tasks?.autoSaveDelayMs ?? DEFAULT_FEATURE_SETTINGS.tasks.autoSaveDelayMs}
           onChange={(v) => update('autoSaveDelayMs', v)}
           min={200}
@@ -144,7 +146,10 @@ export function TasksTab() {
           hideSpinners
           maxLength={4}
         />
-        <SettingRow label="Default Priority" description="Default priority for new tasks">
+        <SettingRow
+          label={t('settings.tasks.defaultPriority')}
+          description={t('settings.tasks.defaultPriorityDescription')}
+        >
           <Select
             value={
               settings.tasks?.defaultPriority ?? DEFAULT_FEATURE_SETTINGS.tasks.defaultPriority
@@ -155,30 +160,30 @@ export function TasksTab() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="low">Low</SelectItem>
-              <SelectItem value="medium">Medium</SelectItem>
-              <SelectItem value="high">High</SelectItem>
+              <SelectItem value="low">{t('task.createDialog.low')}</SelectItem>
+              <SelectItem value="medium">{t('task.createDialog.medium')}</SelectItem>
+              <SelectItem value="high">{t('task.createDialog.high')}</SelectItem>
             </SelectContent>
           </Select>
         </SettingRow>
       </div>
 
       <div className="flex items-center justify-between">
-        <SectionHeader title="Markdown" onReset={resetMarkdown} />
+        <SectionHeader title={t('settings.tasks.markdownTitle')} onReset={resetMarkdown} />
         <SaveIndicator isPending={isPending} />
       </div>
       <div className="divide-y">
         <ToggleRow
-          label="Enable Markdown"
-          description="Use Markdown formatting in task descriptions and comments"
+          label={t('settings.tasks.enableMarkdown')}
+          description={t('settings.tasks.enableMarkdownDescription')}
           checked={
             settings.markdown?.enableMarkdown ?? DEFAULT_FEATURE_SETTINGS.markdown.enableMarkdown
           }
           onCheckedChange={(v) => updateMarkdown('enableMarkdown', v)}
         />
         <ToggleRow
-          label="Code Highlighting"
-          description="Highlight fenced code blocks in Markdown previews"
+          label={t('settings.tasks.codeHighlighting')}
+          description={t('settings.tasks.codeHighlightingDescription')}
           checked={
             settings.markdown?.enableCodeHighlighting ??
             DEFAULT_FEATURE_SETTINGS.markdown.enableCodeHighlighting

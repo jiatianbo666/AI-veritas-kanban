@@ -22,10 +22,10 @@ test.describe('Health Check', () => {
     await page.goto('/');
 
     // Wait for columns to load — data fetches via API, so allow time for loading
-    const todoColumn = page.getByRole('region', { name: /To Do column/ });
-    const inProgressColumn = page.getByRole('region', { name: /In Progress column/ });
-    const blockedColumn = page.getByRole('region', { name: /Blocked column/ });
-    const doneColumn = page.getByRole('region', { name: /Done column/ });
+    const todoColumn = page.getByRole('heading', { name: /待办|To Do/i });
+    const inProgressColumn = page.getByRole('heading', { name: /进行中|In Progress/i });
+    const blockedColumn = page.getByRole('heading', { name: /已阻塞|Blocked/i });
+    const doneColumn = page.getByRole('heading', { name: /已完成|Done/i });
 
     await expect(todoColumn).toBeVisible({ timeout: 15_000 });
     await expect(inProgressColumn).toBeVisible();
@@ -38,7 +38,7 @@ test.describe('Health Check', () => {
     await expect(page.locator('header')).toBeVisible();
 
     // The "New Task" / "+" button should be in the header
-    const createBtn = page.locator('header button', { hasText: /New Task|Create/ });
+    const createBtn = page.locator('header button', { hasText: /新建任务|New Task|Create/ });
     await expect(createBtn).toBeVisible();
 
     // Settings button (gear icon)

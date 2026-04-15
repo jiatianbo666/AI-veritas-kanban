@@ -13,6 +13,7 @@ import type { Task, TaskType } from '@veritas-kanban/shared';
 import { useTaskTypes, getTypeIcon } from '@/hooks/useTaskTypes';
 import { useProjects } from '@/hooks/useProjects';
 import { useConfig } from '@/hooks/useConfig';
+import { useI18n } from '@/contexts/I18nContext';
 
 export interface FilterState {
   search: string;
@@ -31,6 +32,7 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
   const { data: taskTypes = [], isLoading: typesLoading } = useTaskTypes();
   const { data: projects = [], isLoading: projectsLoading } = useProjects();
   const { data: config } = useConfig();
+  const { t } = useI18n();
   const agents = config?.agents || [];
 
   // Count active filters
@@ -47,7 +49,7 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
   };
 
   return (
-    <div className="flex items-center gap-3" role="search" aria-label="Filter tasks">
+    <div className="flex items-center gap-3" role="search" aria-label={t('board.filterTasks')}>
       {/* Search */}
       <div className="relative flex-1 max-w-sm">
         <Search
@@ -55,11 +57,11 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
           aria-hidden="true"
         />
         <label htmlFor="task-search" className="sr-only">
-          Search tasks
+          {t('board.searchTasks')}
         </label>
         <Input
           id="task-search"
-          placeholder="Search tasks..."
+          placeholder={t('board.searchTasksPlaceholder')}
           value={filters.search}
           onChange={(e) => updateSearch(e.target.value)}
           className="pl-9 pr-9"
@@ -68,7 +70,7 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
         {filters.search && (
           <button
             onClick={() => updateSearch('')}
-            aria-label="Clear search"
+            aria-label={t('board.clearSearch')}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -84,11 +86,11 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
         }
         disabled={projectsLoading}
       >
-        <SelectTrigger className="w-[160px]" aria-label="Filter by project">
-          <SelectValue placeholder="All Projects" />
+        <SelectTrigger className="w-[160px]" aria-label={t('board.filterByProject')}>
+          <SelectValue placeholder={t('board.allProjects')} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Projects</SelectItem>
+          <SelectItem value="all">{t('board.allProjects')}</SelectItem>
           {projects.map((project) => (
             <SelectItem key={project.id} value={project.id}>
               {project.label}
@@ -105,11 +107,11 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
         }
         disabled={typesLoading}
       >
-        <SelectTrigger className="w-[160px]" aria-label="Filter by type">
-          <SelectValue placeholder="All Types" />
+        <SelectTrigger className="w-[160px]" aria-label={t('board.filterByType')}>
+          <SelectValue placeholder={t('board.allTypes')} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Types</SelectItem>
+          <SelectItem value="all">{t('board.allTypes')}</SelectItem>
           {taskTypes.map((type) => {
             const IconComponent = getTypeIcon(type.icon);
             return (
@@ -131,13 +133,13 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
           onFiltersChange({ ...filters, agent: value === 'all' ? null : value })
         }
       >
-        <SelectTrigger className="w-[160px]" aria-label="Filter by agent">
-          <SelectValue placeholder="All Agents" />
+        <SelectTrigger className="w-[160px]" aria-label={t('board.filterByAgent')}>
+          <SelectValue placeholder={t('board.allAgents')} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Agents</SelectItem>
-          <SelectItem value="auto">Auto (routing)</SelectItem>
-          <SelectItem value="unassigned">Unassigned</SelectItem>
+          <SelectItem value="all">{t('board.allAgents')}</SelectItem>
+          <SelectItem value="auto">{t('board.autoRouting')}</SelectItem>
+          <SelectItem value="unassigned">{t('board.unassigned')}</SelectItem>
           {agents.map((a) => (
             <SelectItem key={a.type} value={a.type}>
               {a.name}
@@ -151,16 +153,16 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
         <div className="flex items-center gap-2">
           <Badge id="active-filter-count" variant="secondary" className="gap-1" aria-live="polite">
             <Filter className="h-3 w-3" aria-hidden="true" />
-            {activeFilterCount} active {activeFilterCount === 1 ? 'filter' : 'filters'}
+            {t('board.activeFilters', { count: activeFilterCount })}
           </Badge>
           <Button
             variant="ghost"
             size="sm"
             onClick={clearAllFilters}
-            aria-label="Clear all filters"
+            aria-label={t('board.clearAllFilters')}
             className="text-muted-foreground hover:text-foreground"
           >
-            Clear all
+            {t('board.clearAllFilters')}
           </Button>
         </div>
       )}

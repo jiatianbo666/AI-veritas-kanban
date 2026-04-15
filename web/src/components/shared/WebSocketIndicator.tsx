@@ -1,6 +1,7 @@
 import { useWebSocketStatus } from '@/contexts/WebSocketContext';
 import { Wifi, WifiOff, RefreshCw } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useI18n } from '@/contexts/I18nContext';
 
 /**
  * Tiny indicator showing WebSocket connection status.
@@ -12,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
  */
 export function WebSocketIndicator() {
   const { connectionState, reconnectAttempt } = useWebSocketStatus();
+  const { t } = useI18n();
 
   const isConnected = connectionState === 'connected';
   const isReconnecting = connectionState === 'reconnecting' || connectionState === 'connecting';
@@ -34,24 +36,24 @@ export function WebSocketIndicator() {
 
   // Label
   const label = isConnected
-    ? 'WebSocket connected'
+    ? t('websocket.connected')
     : isReconnecting
-      ? `WebSocket reconnecting (attempt ${reconnectAttempt})`
-      : 'WebSocket disconnected';
+      ? t('websocket.reconnecting', { attempt: reconnectAttempt })
+      : t('websocket.disconnected');
 
   // Popover heading
   const heading = isConnected
-    ? 'Real-time sync active'
+    ? t('websocket.activeHeading')
     : isReconnecting
-      ? 'Reconnecting…'
-      : 'Connection lost';
+      ? t('websocket.reconnectingHeading')
+      : t('websocket.lostHeading');
 
   // Popover body
   const body = isConnected
-    ? 'Board updates are delivered instantly via WebSocket. Changes from agents and other tabs appear in real time.'
+    ? t('websocket.activeBody')
     : isReconnecting
-      ? `Attempting to restore the WebSocket connection (attempt ${reconnectAttempt}). The board is polling the server for updates in the meantime.`
-      : 'Could not establish a WebSocket connection after multiple attempts. The board is polling the server every 10 seconds for updates. Refresh the page to try again.';
+      ? t('websocket.reconnectingBody', { attempt: reconnectAttempt })
+      : t('websocket.disconnectedBody');
 
   return (
     <Popover>

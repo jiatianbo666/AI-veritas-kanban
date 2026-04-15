@@ -39,12 +39,14 @@ import { getCategoryIcon, getCategoryLabel, TEMPLATE_CATEGORIES } from '@/lib/te
 import { TemplateEditorDialog } from './TemplateEditorDialog';
 import { TemplatePreviewPanel } from './TemplatePreviewPanel';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface TemplatesPageProps {
   onBack: () => void;
 }
 
 export function TemplatesPage({ onBack }: TemplatesPageProps) {
+  const { t } = useI18n();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [selectedTemplate, setSelectedTemplate] = useState<TaskTemplate | null>(null);
@@ -88,17 +90,17 @@ export function TemplatesPage({ onBack }: TemplatesPageProps) {
     try {
       await deleteTemplate.mutateAsync(templateToDelete.id);
       toast({
-        title: 'Template deleted',
-        description: `"${templateToDelete.name}" has been deleted.`,
+        title: t('templates.templateDeleted'),
+        description: t('templates.templateDeletedDescription', { name: templateToDelete.name }),
       });
       if (selectedTemplate?.id === templateToDelete.id) {
         setSelectedTemplate(null);
       }
       setTemplateToDelete(null);
-    } catch (err) {
+    } catch {
       toast({
-        title: 'Error',
-        description: 'Failed to delete template',
+        title: t('common.error'),
+        description: t('templates.deleteFailed'),
         variant: 'destructive',
       });
     }
@@ -115,19 +117,22 @@ export function TemplatesPage({ onBack }: TemplatesPageProps) {
       <div className="border-b bg-card px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back to board">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onBack}
+              aria-label={t('common.backToBoard')}
+            >
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div>
-              <h1 className="text-2xl font-bold">Task Templates</h1>
-              <p className="text-sm text-muted-foreground">
-                Create, manage, and organize task templates for your projects
-              </p>
+              <h1 className="text-2xl font-bold">{t('templates.pageTitle')}</h1>
+              <p className="text-sm text-muted-foreground">{t('templates.pageDescription')}</p>
             </div>
           </div>
           <Button onClick={handleCreateNew} size="lg">
             <Plus className="h-4 w-4 mr-2" />
-            New Template
+            {t('templates.newTemplate')}
           </Button>
         </div>
       </div>
@@ -139,7 +144,7 @@ export function TemplatesPage({ onBack }: TemplatesPageProps) {
           {/* Filters */}
           <div className="flex gap-3">
             <Input
-              placeholder="Search templates..."
+              placeholder={t('templates.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="flex-1"
@@ -149,7 +154,7 @@ export function TemplatesPage({ onBack }: TemplatesPageProps) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
+                <SelectItem value="all">{t('templates.allCategories')}</SelectItem>
                 {Object.entries(TEMPLATE_CATEGORIES).map(([key, { label }]) => (
                   <SelectItem key={key} value={key}>
                     {label}
@@ -164,15 +169,15 @@ export function TemplatesPage({ onBack }: TemplatesPageProps) {
             <div className="p-4">
               {isLoading ? (
                 <div className="flex items-center justify-center py-12">
-                  <span className="text-muted-foreground">Loading templates…</span>
+                  <span className="text-muted-foreground">{t('templates.loading')}</span>
                 </div>
               ) : filteredTemplates.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
                   <FileText className="h-12 w-12 text-muted-foreground/50 mb-3" />
                   <p className="text-muted-foreground">
                     {templates.length === 0
-                      ? 'No templates yet. Create your first template to get started.'
-                      : 'No templates match your search.'}
+                      ? t('templates.noTemplatesYet')
+                      : t('templates.noTemplatesMatch')}
                   </p>
                 </div>
               ) : (
@@ -247,7 +252,7 @@ export function TemplatesPage({ onBack }: TemplatesPageProps) {
                             }}
                           >
                             <Eye className="h-3.5 w-3.5 mr-1" />
-                            Preview
+                            {t('templates.preview')}
                           </Button>
                           <Button
                             variant="outline"
@@ -259,7 +264,7 @@ export function TemplatesPage({ onBack }: TemplatesPageProps) {
                             }}
                           >
                             <Edit2 className="h-3.5 w-3.5 mr-1" />
-                            Edit
+                            {t('templates.edit')}
                           </Button>
                           <Button
                             variant="outline"
@@ -304,19 +309,18 @@ export function TemplatesPage({ onBack }: TemplatesPageProps) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Template?</AlertDialogTitle>
+            <AlertDialogTitle>{t('templates.delete')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{templateToDelete?.name}"? This action cannot be
-              undone.
+              {t('templates.templateDeletedDescription', { name: templateToDelete?.name ?? '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteConfirm}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              {t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -337,7 +341,7 @@ export function TemplatesPage({ onBack }: TemplatesPageProps) {
                 <TemplatePreviewPanel template={selectedTemplate} />
                 <div className="mt-6 flex justify-end">
                   <Button variant="outline" onClick={() => setShowPreview(false)}>
-                    Close
+                    {t('common.cancel')}
                   </Button>
                 </div>
               </div>

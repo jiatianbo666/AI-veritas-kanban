@@ -3,12 +3,14 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import type { TaskTemplate } from '@/hooks/useTemplates';
 import { getCategoryIcon, getCategoryLabel } from '@/lib/template-categories';
 import { Calendar, Flag, FileText, ClipboardList, Link2 } from 'lucide-react';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface TemplatePreviewPanelProps {
   template: TaskTemplate;
 }
 
 export function TemplatePreviewPanel({ template }: TemplatePreviewPanelProps) {
+  const { t } = useI18n();
   // Note: getTypeIcon expects the icon name, not the type ID
   // For preview, we'll just show the type name
 
@@ -41,7 +43,9 @@ export function TemplatePreviewPanel({ template }: TemplatePreviewPanelProps) {
         {/* Category */}
         {template.category && (
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-muted-foreground">CATEGORY</label>
+            <label className="text-xs font-semibold text-muted-foreground">
+              {t('templates.categoryLabel')}
+            </label>
             <Badge variant="outline" className="text-sm">
               {getCategoryIcon(template.category)}
               {getCategoryLabel(template.category)}
@@ -51,12 +55,16 @@ export function TemplatePreviewPanel({ template }: TemplatePreviewPanelProps) {
 
         {/* Task Preview */}
         <div className="space-y-4 pt-2">
-          <div className="text-xs font-semibold text-muted-foreground">TASK PREVIEW</div>
+          <div className="text-xs font-semibold text-muted-foreground">
+            {t('templates.taskPreview')}
+          </div>
 
           {/* Task Type */}
           {template.taskDefaults?.type && (
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground">TYPE</label>
+              <label className="text-xs font-semibold text-muted-foreground">
+                {t('templates.type')}
+              </label>
               <div className="flex items-center gap-2 p-2 rounded bg-muted/30 border border-muted-foreground/20">
                 <span className="text-sm">{template.taskDefaults.type}</span>
               </div>
@@ -66,7 +74,9 @@ export function TemplatePreviewPanel({ template }: TemplatePreviewPanelProps) {
           {/* Priority */}
           {template.taskDefaults?.priority && (
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground">PRIORITY</label>
+              <label className="text-xs font-semibold text-muted-foreground">
+                {t('templates.priority')}
+              </label>
               <div className="flex items-center gap-2">
                 <Flag className="h-4 w-4 text-muted-foreground" />
                 <Badge
@@ -81,7 +91,9 @@ export function TemplatePreviewPanel({ template }: TemplatePreviewPanelProps) {
           {/* Project */}
           {template.taskDefaults?.project && (
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground">PROJECT</label>
+              <label className="text-xs font-semibold text-muted-foreground">
+                {t('templates.project')}
+              </label>
               <div className="flex items-center gap-2 p-2 rounded bg-muted/30 border border-muted-foreground/20">
                 <span className="text-sm font-medium">{template.taskDefaults.project}</span>
               </div>
@@ -91,7 +103,9 @@ export function TemplatePreviewPanel({ template }: TemplatePreviewPanelProps) {
           {/* Agent */}
           {template.taskDefaults?.agent && (
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-muted-foreground">ASSIGNED AGENT</label>
+              <label className="text-xs font-semibold text-muted-foreground">
+                {t('templates.assignedAgent')}
+              </label>
               <div className="flex items-center gap-2 p-2 rounded bg-muted/30 border border-muted-foreground/20">
                 <span className="text-sm">{template.taskDefaults.agent}</span>
               </div>
@@ -103,7 +117,7 @@ export function TemplatePreviewPanel({ template }: TemplatePreviewPanelProps) {
             <div className="space-y-2">
               <label className="text-xs font-semibold text-muted-foreground">
                 <FileText className="h-3.5 w-3.5 inline mr-1" />
-                DESCRIPTION TEMPLATE
+                {t('templates.descriptionTemplate')}
               </label>
               <div className="p-2 rounded bg-muted/30 border border-muted-foreground/20 text-xs whitespace-pre-wrap">
                 {template.taskDefaults.descriptionTemplate}
@@ -117,7 +131,7 @@ export function TemplatePreviewPanel({ template }: TemplatePreviewPanelProps) {
           <div className="space-y-3 pt-4 border-t">
             <label className="text-xs font-semibold text-muted-foreground">
               <ClipboardList className="h-3.5 w-3.5 inline mr-1" />
-              SUBTASKS ({template.subtaskTemplates.length})
+              {t('templates.subtasks', { count: template.subtaskTemplates.length })}
             </label>
             <ul className="space-y-2">
               {template.subtaskTemplates.map((subtask, idx) => (
@@ -143,7 +157,7 @@ export function TemplatePreviewPanel({ template }: TemplatePreviewPanelProps) {
           <div className="space-y-3 pt-4 border-t">
             <label className="text-xs font-semibold text-muted-foreground">
               <Link2 className="h-3.5 w-3.5 inline mr-1" />
-              BLUEPRINT TASKS ({template.blueprint.length})
+              {t('templates.blueprintTasks', { count: template.blueprint.length })}
             </label>
             <div className="space-y-2">
               {template.blueprint.map((task, idx) => (
@@ -160,7 +174,7 @@ export function TemplatePreviewPanel({ template }: TemplatePreviewPanelProps) {
 
                   {task.blockedByRefs && task.blockedByRefs.length > 0 && (
                     <div className="text-xs text-muted-foreground">
-                      Depends on: {task.blockedByRefs.join(', ')}
+                      {t('templates.dependsOn', { refs: task.blockedByRefs.join(', ') })}
                     </div>
                   )}
 
@@ -188,8 +202,8 @@ export function TemplatePreviewPanel({ template }: TemplatePreviewPanelProps) {
           !template.blueprint?.length && (
             <div className="text-center py-8 text-muted-foreground text-sm">
               <Calendar className="h-8 w-8 mx-auto mb-2 opacity-50" />
-              <p>This template doesn't have any defaults configured yet.</p>
-              <p className="text-xs mt-1">Edit the template to add defaults.</p>
+              <p>{t('templates.emptyDefaultsTitle')}</p>
+              <p className="text-xs mt-1">{t('templates.emptyDefaultsBody')}</p>
             </div>
           )}
       </div>

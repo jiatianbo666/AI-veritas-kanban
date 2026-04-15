@@ -24,6 +24,7 @@ import { useToast } from '@/hooks/useToast';
 import { TEMPLATE_CATEGORIES, getCategoryIcon } from '@/lib/template-categories';
 import type { TaskPriority, AgentType } from '@veritas-kanban/shared';
 import { Loader2 } from 'lucide-react';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface TemplateEditorDialogProps {
   template: TaskTemplate | null;
@@ -32,6 +33,7 @@ interface TemplateEditorDialogProps {
 }
 
 export function TemplateEditorDialog({ template, open, onOpenChange }: TemplateEditorDialogProps) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<string>('');
@@ -79,8 +81,8 @@ export function TemplateEditorDialog({ template, open, onOpenChange }: TemplateE
 
     if (!name.trim()) {
       toast({
-        title: 'Validation Error',
-        description: 'Template name is required',
+        title: t('templates.validationError'),
+        description: t('templates.templateNameRequired'),
         variant: 'destructive',
       });
       return;
@@ -103,14 +105,14 @@ export function TemplateEditorDialog({ template, open, onOpenChange }: TemplateE
       if (template) {
         await updateTemplate.mutateAsync({ id: template.id, input });
         toast({
-          title: 'Success',
-          description: `Template "${name}" updated successfully.`,
+          title: t('templates.saveSuccess'),
+          description: t('templates.templateUpdated', { name }),
         });
       } else {
         await createTemplate.mutateAsync(input);
         toast({
-          title: 'Success',
-          description: `Template "${name}" created successfully.`,
+          title: t('templates.saveSuccess'),
+          description: t('templates.templateCreated', { name }),
         });
       }
 
@@ -118,8 +120,8 @@ export function TemplateEditorDialog({ template, open, onOpenChange }: TemplateE
       onOpenChange(false);
     } catch (err) {
       toast({
-        title: 'Error',
-        description: err instanceof Error ? err.message : 'Failed to save template',
+        title: t('common.error'),
+        description: err instanceof Error ? err.message : t('templates.saveFailed'),
         variant: 'destructive',
       });
     }
@@ -129,14 +131,16 @@ export function TemplateEditorDialog({ template, open, onOpenChange }: TemplateE
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{template ? 'Edit Template' : 'Create New Template'}</DialogTitle>
+          <DialogTitle>
+            {template ? t('templates.dialogEditTitle') : t('templates.dialogCreateTitle')}
+          </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <Tabs defaultValue="basic" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="basic">Basic Info</TabsTrigger>
-              <TabsTrigger value="defaults">Task Defaults</TabsTrigger>
+              <TabsTrigger value="basic">{t('templates.basicInfo')}</TabsTrigger>
+              <TabsTrigger value="defaults">{t('templates.taskDefaults')}</TabsTrigger>
             </TabsList>
 
             {/* Basic Info Tab */}
@@ -144,33 +148,33 @@ export function TemplateEditorDialog({ template, open, onOpenChange }: TemplateE
               <div className="grid gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="name">
-                    Template Name <span className="text-destructive">*</span>
+                    {t('templates.templateName')} <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     id="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g., Bug Fix, Feature Implementation"
+                    placeholder={t('templates.templateNamePlaceholder')}
                     required
                   />
                 </div>
 
                 <div className="grid gap-2">
-                  <Label htmlFor="description">Description</Label>
+                  <Label htmlFor="description">{t('templates.description')}</Label>
                   <Textarea
                     id="description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="What is this template used for?"
+                    placeholder={t('templates.descriptionPlaceholder')}
                     rows={3}
                   />
                 </div>
 
                 <div className="grid gap-2">
-                  <Label htmlFor="category">Category</Label>
+                  <Label htmlFor="category">{t('templates.category')}</Label>
                   <Select value={category} onValueChange={setCategory}>
                     <SelectTrigger id="category">
-                      <SelectValue placeholder="Select a category..." />
+                      <SelectValue placeholder={t('templates.selectCategory')} />
                     </SelectTrigger>
                     <SelectContent>
                       {Object.entries(TEMPLATE_CATEGORIES).map(([key, { label }]) => (
@@ -189,10 +193,10 @@ export function TemplateEditorDialog({ template, open, onOpenChange }: TemplateE
               <div className="grid gap-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="type">Default Type</Label>
+                    <Label htmlFor="type">{t('templates.defaultType')}</Label>
                     <Select value={type} onValueChange={setType}>
                       <SelectTrigger id="type">
-                        <SelectValue placeholder="Any" />
+                        <SelectValue placeholder={t('templates.any')} />
                       </SelectTrigger>
                       <SelectContent>
                         {taskTypes.map((taskType) => {
@@ -211,19 +215,19 @@ export function TemplateEditorDialog({ template, open, onOpenChange }: TemplateE
                   </div>
 
                   <div className="grid gap-2">
-                    <Label htmlFor="priority">Default Priority</Label>
+                    <Label htmlFor="priority">{t('templates.defaultPriority')}</Label>
                     <Select
                       value={priority}
                       onValueChange={(v) => setPriority(v as TaskPriority | '')}
                     >
                       <SelectTrigger id="priority">
-                        <SelectValue placeholder="None" />
+                        <SelectValue placeholder={t('templates.none')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
-                        <SelectItem value="urgent">Urgent</SelectItem>
+                        <SelectItem value="low">{t('task.createDialog.low')}</SelectItem>
+                        <SelectItem value="medium">{t('task.createDialog.medium')}</SelectItem>
+                        <SelectItem value="high">{t('task.createDialog.high')}</SelectItem>
+                        <SelectItem value="urgent">{t('templates.urgent')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -231,20 +235,20 @@ export function TemplateEditorDialog({ template, open, onOpenChange }: TemplateE
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="project">Default Project</Label>
+                    <Label htmlFor="project">{t('templates.defaultProject')}</Label>
                     <Input
                       id="project"
                       value={project}
                       onChange={(e) => setProject(e.target.value)}
-                      placeholder="e.g., VK-001"
+                      placeholder={t('templates.defaultProjectPlaceholder')}
                     />
                   </div>
 
                   <div className="grid gap-2">
-                    <Label htmlFor="agent">Default Agent</Label>
+                    <Label htmlFor="agent">{t('templates.defaultAgent')}</Label>
                     <Select value={agent} onValueChange={(v) => setAgent(v as AgentType | '')}>
                       <SelectTrigger id="agent">
-                        <SelectValue placeholder="None" />
+                        <SelectValue placeholder={t('templates.none')} />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="claude-opus-4">Claude Opus 4</SelectItem>
@@ -256,16 +260,16 @@ export function TemplateEditorDialog({ template, open, onOpenChange }: TemplateE
                 </div>
 
                 <div className="grid gap-2">
-                  <Label htmlFor="descriptionTemplate">Description Template</Label>
+                  <Label htmlFor="descriptionTemplate">{t('templates.descriptionTemplate')}</Label>
                   <Textarea
                     id="descriptionTemplate"
                     value={descriptionTemplate}
                     onChange={(e) => setDescriptionTemplate(e.target.value)}
-                    placeholder="Template for task description (can include variables like {{date}}, {{project}})"
+                    placeholder={t('templates.descriptionTemplatePlaceholder')}
                     rows={4}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Tip: Use variables like {'{{date}}'} to auto-populate values
+                    {t('templates.descriptionTemplateTip')}
                   </p>
                 </div>
               </div>
@@ -274,11 +278,11 @@ export function TemplateEditorDialog({ template, open, onOpenChange }: TemplateE
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={isLoading}>
               {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {template ? 'Update Template' : 'Create Template'}
+              {template ? t('templates.updateTemplate') : t('templates.createTemplate')}
             </Button>
           </DialogFooter>
         </form>

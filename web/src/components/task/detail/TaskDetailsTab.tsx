@@ -28,6 +28,7 @@ import { useDeleteTask, useArchiveTask } from '@/hooks/useTasks';
 import { useFeatureSettings } from '@/hooks/useFeatureSettings';
 import { Trash2, Archive, Calendar, Clock, RotateCcw } from 'lucide-react';
 import type { Task, BlockedReason } from '@veritas-kanban/shared';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface TaskDetailsTabProps {
   task: Task;
@@ -47,6 +48,7 @@ export function TaskDetailsTab({
   const deleteTask = useDeleteTask();
   const archiveTask = useArchiveTask();
   const { settings: featureSettings } = useFeatureSettings();
+  const { t } = useI18n();
   const taskSettings = featureSettings.tasks;
   const markdownSettings = featureSettings.markdown;
   const markdownEnabled = markdownSettings?.enableMarkdown ?? true;
@@ -75,7 +77,7 @@ export function TaskDetailsTab({
     <div className="space-y-6">
       {/* Description */}
       <div className="space-y-2">
-        <Label className="text-muted-foreground">Description</Label>
+        <Label className="text-muted-foreground">{t('task.detailsTab.description')}</Label>
         {readOnly ? (
           <div className="text-sm text-foreground/80 bg-muted/30 rounded-md p-3 min-h-[60px]">
             {task.description ? (
@@ -85,21 +87,23 @@ export function TaskDetailsTab({
                 <p className="whitespace-pre-wrap">{task.description}</p>
               )
             ) : (
-              <span className="text-muted-foreground italic">No description</span>
+              <span className="text-muted-foreground italic">
+                {t('task.detailsTab.noDescription')}
+              </span>
             )}
           </div>
         ) : markdownEnabled ? (
           <MarkdownEditor
             value={task.description}
             onChange={(value) => onUpdate('description', value)}
-            placeholder="Add a description... (supports Markdown)"
+            placeholder={t('task.detailsTab.addDescriptionMarkdown')}
             minHeight={120}
           />
         ) : (
           <Textarea
             value={task.description}
             onChange={(e) => onUpdate('description', e.target.value)}
-            placeholder="Add a description..."
+            placeholder={t('task.detailsTab.addDescription')}
             rows={4}
             className="resize-none"
           />
@@ -129,12 +133,12 @@ export function TaskDetailsTab({
         <div className="border-t pt-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <Label className="text-muted-foreground">Checkpoint</Label>
+              <Label className="text-muted-foreground">{t('task.detailsTab.checkpoint')}</Label>
               {!readOnly && (
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label="Clear checkpoint and discard saved progress"
+                  aria-label={t('task.detailsTab.clearCheckpointAria')}
                   onClick={async () => {
                     try {
                       await fetch(`${API_BASE}/tasks/${task.id}/checkpoint`, { method: 'DELETE' });
@@ -144,7 +148,7 @@ export function TaskDetailsTab({
                     }
                   }}
                 >
-                  Clear Checkpoint
+                  {t('task.detailsTab.clearCheckpoint')}
                 </Button>
               )}
             </div>
@@ -155,17 +159,21 @@ export function TaskDetailsTab({
             >
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-100 dark:bg-amber-900/30 text-amber-900 dark:text-amber-100 text-xs font-medium">
-                  💾 CHECKPOINT SAVED
+                  💾 {t('task.detailsTab.checkpointSaved')}
                 </span>
-                <span className="text-xs text-muted-foreground">Step {task.checkpoint.step}</span>
+                <span className="text-xs text-muted-foreground">
+                  {t('task.detailsTab.step', { step: task.checkpoint.step })}
+                </span>
               </div>
               <div className="text-xs text-muted-foreground">
-                Saved: {formatDate(task.checkpoint.timestamp)}
+                {t('task.detailsTab.savedAt', { value: formatDate(task.checkpoint.timestamp) })}
               </div>
               {task.checkpoint.resumeCount && task.checkpoint.resumeCount > 0 && (
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <RotateCcw className="h-3 w-3" />
-                  <span>Resumed {task.checkpoint.resumeCount} time(s)</span>
+                  <span>
+                    {t('task.detailsTab.resumedCount', { count: task.checkpoint.resumeCount })}
+                  </span>
                 </div>
               )}
             </div>
@@ -226,11 +234,11 @@ export function TaskDetailsTab({
       <div className="border-t pt-4 space-y-2 text-sm text-muted-foreground">
         <div className="flex items-center gap-2">
           <Calendar className="h-4 w-4" />
-          <span>Created: {formatDate(task.created)}</span>
+          <span>{t('task.detailsTab.created', { value: formatDate(task.created) })}</span>
         </div>
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4" />
-          <span>Updated: {formatDate(task.updated)}</span>
+          <span>{t('task.detailsTab.updated', { value: formatDate(task.updated) })}</span>
         </div>
         <div className="text-xs font-mono opacity-50">ID: {task.id}</div>
       </div>
@@ -240,14 +248,14 @@ export function TaskDetailsTab({
         {readOnly && onRestore ? (
           <Button variant="default" className="w-full" onClick={() => onRestore(task.id)}>
             <RotateCcw className="h-4 w-4 mr-2" />
-            Restore to Board
+            {t('task.detailsTab.restoreToBoard')}
           </Button>
         ) : (
           !readOnly && (
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={handleArchive}>
                 <Archive className="h-4 w-4 mr-2" />
-                Archive
+                {t('common.archive')}
               </Button>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -258,18 +266,18 @@ export function TaskDetailsTab({
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Delete this task?</AlertDialogTitle>
+                    <AlertDialogTitle>{t('task.detailsTab.deleteTaskTitle')}</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This will permanently delete "{task.title}".
+                      {t('task.detailsTab.deleteTaskDescription', { title: task.title })}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                       onClick={handleDelete}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
-                      Delete
+                      {t('common.delete')}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>

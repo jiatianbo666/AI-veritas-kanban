@@ -5,6 +5,7 @@ import { GitBranch, Loader2, AlertCircle } from 'lucide-react';
 import type { Task, TaskGit } from '@veritas-kanban/shared';
 import { GitSelectionForm } from './git/GitSelectionForm';
 import { WorktreeStatus } from './git/WorktreeStatus';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface GitSectionProps {
   task: Task;
@@ -13,6 +14,7 @@ interface GitSectionProps {
 
 export function GitSection({ task, onGitChange }: GitSectionProps) {
   const { data: config, isLoading: configLoading } = useConfig();
+  const { t } = useI18n();
 
   const handleClearGit = () => {
     onGitChange(undefined);
@@ -27,11 +29,11 @@ export function GitSection({ task, onGitChange }: GitSectionProps) {
       <div className="space-y-2">
         <Label className="text-muted-foreground flex items-center gap-2">
           <GitBranch className="h-4 w-4" />
-          Git Integration
+          {t('task.gitSection.title')}
         </Label>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading...
+          {t('common.loadingPlain')}
         </div>
       </div>
     );
@@ -42,11 +44,11 @@ export function GitSection({ task, onGitChange }: GitSectionProps) {
       <div className="space-y-2">
         <Label className="text-muted-foreground flex items-center gap-2">
           <GitBranch className="h-4 w-4" />
-          Git Integration
+          {t('task.gitSection.title')}
         </Label>
         <div className="flex items-center gap-2 text-sm text-muted-foreground p-3 rounded-md border border-dashed">
           <AlertCircle className="h-4 w-4" />
-          No repositories configured. Add one in Settings.
+          {t('task.gitSection.noRepositories')}
         </div>
       </div>
     );
@@ -57,16 +59,11 @@ export function GitSection({ task, onGitChange }: GitSectionProps) {
       <div className="flex items-center justify-between">
         <Label className="text-muted-foreground flex items-center gap-2">
           <GitBranch className="h-4 w-4" />
-          Git Integration
+          {t('task.gitSection.title')}
         </Label>
         {selectedRepo && !isLocked && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 text-xs"
-            onClick={handleClearGit}
-          >
-            Clear
+          <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={handleClearGit}>
+            {t('task.gitSection.clear')}
           </Button>
         )}
       </div>

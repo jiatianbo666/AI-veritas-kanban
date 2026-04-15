@@ -9,10 +9,12 @@ import {
 import { useFeatureSettings, useDebouncedFeatureUpdate } from '@/hooks/useFeatureSettings';
 import { DEFAULT_FEATURE_SETTINGS } from '@veritas-kanban/shared';
 import { SettingRow, ToggleRow, SectionHeader, SaveIndicator } from '../shared';
+import { useI18n } from '@/contexts/I18nContext';
 
 export function NotificationsTab() {
   const { settings } = useFeatureSettings();
   const { debouncedUpdate, isPending } = useDebouncedFeatureUpdate();
+  const { t } = useI18n();
 
   const updateNotifications = (key: string, value: any) => {
     debouncedUpdate({ notifications: { [key]: value } });
@@ -34,13 +36,13 @@ export function NotificationsTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <SectionHeader title="Notifications" onReset={resetNotifications} />
+        <SectionHeader title={t('settings.notifications.title')} onReset={resetNotifications} />
         <SaveIndicator isPending={isPending} />
       </div>
       <div className="divide-y">
         <ToggleRow
-          label="Enable Notifications"
-          description="Master toggle for all notification sends"
+          label={t('settings.notifications.enableNotifications')}
+          description={t('settings.notifications.enableNotificationsDescription')}
           checked={
             settings.notifications?.enabled ?? DEFAULT_FEATURE_SETTINGS.notifications.enabled
           }
@@ -49,8 +51,8 @@ export function NotificationsTab() {
         {(settings.notifications?.enabled ?? DEFAULT_FEATURE_SETTINGS.notifications.enabled) && (
           <>
             <ToggleRow
-              label="Task Complete"
-              description="Notify when a task moves to Done"
+              label={t('settings.notifications.taskComplete')}
+              description={t('settings.notifications.taskCompleteDescription')}
               checked={
                 settings.notifications?.onTaskComplete ??
                 DEFAULT_FEATURE_SETTINGS.notifications.onTaskComplete
@@ -58,8 +60,8 @@ export function NotificationsTab() {
               onCheckedChange={(v) => updateNotifications('onTaskComplete', v)}
             />
             <ToggleRow
-              label="Agent Failure"
-              description="Notify when an agent run fails"
+              label={t('settings.notifications.agentFailure')}
+              description={t('settings.notifications.agentFailureDescription')}
               checked={
                 settings.notifications?.onAgentFailure ??
                 DEFAULT_FEATURE_SETTINGS.notifications.onAgentFailure
@@ -67,21 +69,24 @@ export function NotificationsTab() {
               onCheckedChange={(v) => updateNotifications('onAgentFailure', v)}
             />
             <ToggleRow
-              label="Blocked"
-              description="Notify when a task is blocked"
+              label={t('settings.notifications.blocked')}
+              description={t('settings.notifications.blockedDescription')}
               checked={
                 settings.notifications?.onReviewNeeded ??
                 DEFAULT_FEATURE_SETTINGS.notifications.onReviewNeeded
               }
               onCheckedChange={(v) => updateNotifications('onReviewNeeded', v)}
             />
-            <SettingRow label="Channel" description="Teams channel ID for notifications">
+            <SettingRow
+              label={t('settings.notifications.channel')}
+              description={t('settings.notifications.channelDescription')}
+            >
               <Input
                 value={
                   settings.notifications?.channel ?? DEFAULT_FEATURE_SETTINGS.notifications.channel
                 }
                 onChange={(e) => updateNotifications('channel', e.target.value)}
-                placeholder="19:abc...@thread.tacv2"
+                placeholder={t('settings.notifications.channelPlaceholder')}
                 className="w-48 h-8 text-xs"
               />
             </SettingRow>
@@ -92,14 +97,14 @@ export function NotificationsTab() {
       <div className="border-t my-6" />
 
       <div className="space-y-4">
-        <SectionHeader title="Squad Chat Webhook" />
+        <SectionHeader title={t('settings.notifications.squadWebhookTitle')} />
         <p className="text-sm text-muted-foreground -mt-2">
-          Fire HTTP webhooks or OpenClaw wake calls when squad messages are posted
+          {t('settings.notifications.squadWebhookDescription')}
         </p>
         <div className="divide-y">
           <ToggleRow
-            label="Enable Webhook"
-            description="Fire webhooks for squad chat messages"
+            label={t('settings.notifications.enableWebhook')}
+            description={t('settings.notifications.enableWebhookDescription')}
             checked={
               settings.squadWebhook?.enabled ?? DEFAULT_FEATURE_SETTINGS.squadWebhook.enabled
             }
@@ -107,14 +112,21 @@ export function NotificationsTab() {
           />
           {(settings.squadWebhook?.enabled ?? DEFAULT_FEATURE_SETTINGS.squadWebhook.enabled) && (
             <>
-              <SettingRow label="Mode" description="Choose webhook destination type">
+              <SettingRow
+                label={t('settings.notifications.mode')}
+                description={t('settings.notifications.modeDescription')}
+              >
                 <Select value={webhookMode} onValueChange={(v) => updateSquadWebhook('mode', v)}>
                   <SelectTrigger className="w-48 h-8 text-xs">
-                    <SelectValue placeholder="Select mode" />
+                    <SelectValue placeholder={t('settings.notifications.selectMode')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="webhook">Generic Webhook</SelectItem>
-                    <SelectItem value="openclaw">OpenClaw Direct</SelectItem>
+                    <SelectItem value="webhook">
+                      {t('settings.notifications.genericWebhook')}
+                    </SelectItem>
+                    <SelectItem value="openclaw">
+                      {t('settings.notifications.openclawDirect')}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </SettingRow>
@@ -122,25 +134,25 @@ export function NotificationsTab() {
               {webhookMode === 'webhook' && (
                 <>
                   <SettingRow
-                    label="Webhook URL"
-                    description="Where to POST squad message notifications"
+                    label={t('settings.notifications.webhookUrl')}
+                    description={t('settings.notifications.webhookUrlDescription')}
                   >
                     <Input
                       value={settings.squadWebhook?.url ?? ''}
                       onChange={(e) => updateSquadWebhook('url', e.target.value)}
-                      placeholder="https://example.com/webhook"
+                      placeholder={t('settings.notifications.webhookUrlPlaceholder')}
                       className="w-96 h-8 text-xs"
                       type="url"
                     />
                   </SettingRow>
                   <SettingRow
-                    label="Secret (Optional)"
-                    description="HMAC signing secret for webhook verification (min 16 chars)"
+                    label={t('settings.notifications.secretOptional')}
+                    description={t('settings.notifications.secretOptionalDescription')}
                   >
                     <Input
                       value={settings.squadWebhook?.secret ?? ''}
                       onChange={(e) => updateSquadWebhook('secret', e.target.value || undefined)}
-                      placeholder="your-secret-key"
+                      placeholder={t('settings.notifications.secretPlaceholder')}
                       className="w-64 h-8 text-xs"
                       type="password"
                     />
@@ -151,25 +163,25 @@ export function NotificationsTab() {
               {webhookMode === 'openclaw' && (
                 <>
                   <SettingRow
-                    label="Gateway URL"
-                    description="OpenClaw gateway endpoint (e.g., http://127.0.0.1:18789)"
+                    label={t('settings.notifications.gatewayUrl')}
+                    description={t('settings.notifications.gatewayUrlDescription')}
                   >
                     <Input
                       value={settings.squadWebhook?.openclawGatewayUrl ?? ''}
                       onChange={(e) => updateSquadWebhook('openclawGatewayUrl', e.target.value)}
-                      placeholder="http://127.0.0.1:18789"
+                      placeholder={t('settings.notifications.gatewayUrlPlaceholder')}
                       className="w-96 h-8 text-xs"
                       type="url"
                     />
                   </SettingRow>
                   <SettingRow
-                    label="Gateway Token"
-                    description="OpenClaw gateway authorization token"
+                    label={t('settings.notifications.gatewayToken')}
+                    description={t('settings.notifications.gatewayTokenDescription')}
                   >
                     <Input
                       value={settings.squadWebhook?.openclawGatewayToken ?? ''}
                       onChange={(e) => updateSquadWebhook('openclawGatewayToken', e.target.value)}
-                      placeholder="your-gateway-token"
+                      placeholder={t('settings.notifications.gatewayTokenPlaceholder')}
                       className="w-96 h-8 text-xs"
                       type="password"
                     />
@@ -178,8 +190,8 @@ export function NotificationsTab() {
               )}
 
               <ToggleRow
-                label="Notify on Human Messages"
-                description="Fire webhook when a human posts in squad chat"
+                label={t('settings.notifications.notifyOnHuman')}
+                description={t('settings.notifications.notifyOnHumanDescription')}
                 checked={
                   settings.squadWebhook?.notifyOnHuman ??
                   DEFAULT_FEATURE_SETTINGS.squadWebhook.notifyOnHuman
@@ -187,8 +199,8 @@ export function NotificationsTab() {
                 onCheckedChange={(v) => updateSquadWebhook('notifyOnHuman', v)}
               />
               <ToggleRow
-                label="Notify on Agent Messages"
-                description="Fire webhook when an agent posts in squad chat"
+                label={t('settings.notifications.notifyOnAgent')}
+                description={t('settings.notifications.notifyOnAgentDescription')}
                 checked={
                   settings.squadWebhook?.notifyOnAgent ??
                   DEFAULT_FEATURE_SETTINGS.squadWebhook.notifyOnAgent

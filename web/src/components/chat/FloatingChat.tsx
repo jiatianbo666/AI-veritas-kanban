@@ -4,6 +4,7 @@ import { MessageSquare } from 'lucide-react';
 import { ChatPanel } from './ChatPanel';
 import { chatEventTarget } from '@/hooks/useTaskSync';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 /**
  * Floating chat bubble — bottom-right corner.
@@ -11,6 +12,7 @@ import { cn } from '@/lib/utils';
  * Pulses when a new response arrives while closed.
  */
 export function FloatingChat() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
 
@@ -51,7 +53,7 @@ export function FloatingChat() {
           'transition-all duration-200 hover:scale-105',
           open && 'hidden'
         )}
-        aria-label="Open chat"
+        aria-label={t('chat.openChat')}
       >
         <MessageSquare className="h-6 w-6" />
         {hasUnread && (

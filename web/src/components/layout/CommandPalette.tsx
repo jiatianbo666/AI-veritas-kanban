@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface CommandItem {
   id: string;
@@ -39,75 +40,90 @@ export function CommandPalette() {
   const { openCreateDialog, isHelpOpen } = useKeyboard();
   const { setView } = useView();
   const { theme, setTheme } = useTheme();
+  const { locale, toggleLocale, t } = useI18n();
 
   const commands: CommandItem[] = useMemo(
     () => [
       // Actions
       {
         id: 'new-task',
-        label: 'New Task',
+        label: t('commandPalette.newTask'),
         shortcut: 'C',
         icon: <Plus className="h-4 w-4" />,
-        category: 'Actions',
+        category: t('commandPalette.actions'),
         action: () => openCreateDialog(),
         keywords: ['create', 'add', 'task'],
       },
       {
         id: 'toggle-theme',
-        label: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+        label:
+          theme === 'dark'
+            ? t('commandPalette.toggleThemeLight')
+            : t('commandPalette.toggleThemeDark'),
         icon: theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />,
-        category: 'Actions',
+        category: t('commandPalette.actions'),
         action: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
         keywords: ['theme', 'dark', 'light', 'mode', 'appearance'],
+      },
+      {
+        id: 'toggle-language',
+        label:
+          locale === 'zh-CN'
+            ? t('commandPalette.toggleLanguageEnglish')
+            : t('commandPalette.toggleLanguageChinese'),
+        icon: <Keyboard className="h-4 w-4" />,
+        category: t('commandPalette.actions'),
+        action: () => toggleLocale(),
+        keywords: ['language', 'locale', '中文', 'english'],
       },
 
       // Navigation
       {
         id: 'go-board',
-        label: 'Go to Board',
+        label: t('commandPalette.goToBoard'),
         shortcut: 'B',
         icon: <LayoutDashboard className="h-4 w-4" />,
-        category: 'Navigation',
+        category: t('commandPalette.navigation'),
         action: () => setView('board'),
         keywords: ['kanban', 'home', 'main'],
       },
       {
         id: 'go-activity',
-        label: 'Go to Activity',
+        label: t('commandPalette.goToActivity'),
         icon: <ListOrdered className="h-4 w-4" />,
-        category: 'Navigation',
+        category: t('commandPalette.navigation'),
         action: () => setView('activity'),
         keywords: ['feed', 'log', 'history'],
       },
       {
         id: 'go-backlog',
-        label: 'Go to Backlog',
+        label: t('commandPalette.goToBacklog'),
         icon: <Inbox className="h-4 w-4" />,
-        category: 'Navigation',
+        category: t('commandPalette.navigation'),
         action: () => setView('backlog'),
         keywords: ['someday', 'maybe', 'later'],
       },
       {
         id: 'go-drift',
-        label: 'Go to Drift Monitor',
+        label: t('commandPalette.goToDrift'),
         icon: <Activity className="h-4 w-4" />,
-        category: 'Navigation',
+        category: t('commandPalette.navigation'),
         action: () => setView('drift'),
         keywords: ['behavior', 'anomaly', 'z-score', 'alerts'],
       },
       {
         id: 'go-archive',
-        label: 'Go to Archive',
+        label: t('commandPalette.goToArchive'),
         icon: <Archive className="h-4 w-4" />,
-        category: 'Navigation',
+        category: t('commandPalette.navigation'),
         action: () => setView('archive'),
         keywords: ['done', 'completed', 'old'],
       },
       {
         id: 'go-decisions',
-        label: 'Go to Decisions',
+        label: t('commandPalette.goToDecisions'),
         icon: <GitBranch className="h-4 w-4" />,
-        category: 'Navigation',
+        category: t('commandPalette.navigation'),
         action: () => setView('decisions'),
         keywords: ['audit', 'reasoning', 'assumptions'],
       },
@@ -115,69 +131,69 @@ export function CommandPalette() {
       // Board shortcuts
       {
         id: 'move-todo',
-        label: 'Move Task → To Do',
+        label: t('commandPalette.moveTaskToTodo'),
         shortcut: '1',
         icon: <ArrowRight className="h-4 w-4" />,
-        category: 'Board',
+        category: t('commandPalette.board'),
         action: () => {},
         keywords: ['status', 'move'],
       },
       {
         id: 'move-inprogress',
-        label: 'Move Task → In Progress',
+        label: t('commandPalette.moveTaskToInProgress'),
         shortcut: '2',
         icon: <ArrowRight className="h-4 w-4" />,
-        category: 'Board',
+        category: t('commandPalette.board'),
         action: () => {},
         keywords: ['status', 'move'],
       },
       {
         id: 'move-blocked',
-        label: 'Move Task → Blocked',
+        label: t('commandPalette.moveTaskToBlocked'),
         shortcut: '3',
         icon: <ArrowRight className="h-4 w-4" />,
-        category: 'Board',
+        category: t('commandPalette.board'),
         action: () => {},
         keywords: ['status', 'move'],
       },
       {
         id: 'move-done',
-        label: 'Move Task → Done',
+        label: t('commandPalette.moveTaskToDone'),
         shortcut: '4',
         icon: <ArrowRight className="h-4 w-4" />,
-        category: 'Board',
+        category: t('commandPalette.board'),
         action: () => {},
         keywords: ['status', 'move', 'complete'],
       },
       {
         id: 'nav-up',
-        label: 'Select Previous Task',
+        label: t('commandPalette.selectPreviousTask'),
         shortcut: 'K / ↑',
         icon: <Keyboard className="h-4 w-4" />,
-        category: 'Board',
+        category: t('commandPalette.board'),
         action: () => {},
         keywords: ['navigate', 'up'],
       },
       {
         id: 'nav-down',
-        label: 'Select Next Task',
+        label: t('commandPalette.selectNextTask'),
         shortcut: 'J / ↓',
         icon: <Keyboard className="h-4 w-4" />,
-        category: 'Board',
+        category: t('commandPalette.board'),
         action: () => {},
         keywords: ['navigate', 'down'],
       },
       {
         id: 'open-task',
-        label: 'Open Selected Task',
+        label: t('commandPalette.openSelectedTask'),
         shortcut: 'Enter',
         icon: <Keyboard className="h-4 w-4" />,
-        category: 'Board',
+        category: t('commandPalette.board'),
         action: () => {},
         keywords: ['view', 'detail'],
       },
     ],
-    [openCreateDialog, setView, theme, setTheme]
+    [locale, openCreateDialog, setView, theme, setTheme, t, toggleLocale]
   );
 
   // Filter commands by query

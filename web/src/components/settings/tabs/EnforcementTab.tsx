@@ -11,11 +11,13 @@ import {
 import { ToggleRow, SettingRow, SectionHeader, SaveIndicator } from '../shared';
 import { Shield, ShieldCheck, Bot } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 export function EnforcementTab() {
   const { settings } = useFeatureSettings();
   const { debouncedUpdate, isPending } = useDebouncedFeatureUpdate();
   const { data: config } = useConfig();
+  const { t } = useI18n();
 
   const updateEnforcement = (key: string, value: boolean | string) => {
     debouncedUpdate({ enforcement: { [key]: value } });
@@ -36,33 +38,30 @@ export function EnforcementTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <SectionHeader title="Enforcement Gates" onReset={resetEnforcement} />
+        <SectionHeader title={t('settings.enforcement.title')} onReset={resetEnforcement} />
         <SaveIndicator isPending={isPending} />
       </div>
-      <p className="text-sm text-muted-foreground -mt-2">
-        Structural process enforcement — all gates are opt-in
-      </p>
+      <p className="text-sm text-muted-foreground -mt-2">{t('settings.enforcement.description')}</p>
 
       <div className="space-y-4 mt-6">
         <div className="space-y-3">
           <div>
             <ToggleRow
-              label="Review Gate"
-              description="Require 4x10 review scores before task completion"
+              label={t('settings.enforcement.reviewGate')}
+              description={t('settings.enforcement.reviewGateDescription')}
               checked={enforcement.reviewGate ?? false}
               onCheckedChange={(v) => updateEnforcement('reviewGate', v)}
             />
             {enforcement.reviewGate && (
               <div className="text-xs text-muted-foreground bg-muted/50 rounded-md px-3 py-2 mt-2 ml-1">
-                ℹ️ Applies to code task types only (code, bug, feature, automation, system).
-                Non-code tasks can be completed without review scores.
+                ℹ️ {t('settings.enforcement.reviewGateNote')}
               </div>
             )}
           </div>
           <div className="border-t pt-3">
             <ToggleRow
-              label="Closing Comments"
-              description="Require deliverable summary before task completion"
+              label={t('settings.enforcement.closingComments')}
+              description={t('settings.enforcement.closingCommentsDescription')}
               checked={enforcement.closingComments ?? false}
               onCheckedChange={(v) => updateEnforcement('closingComments', v)}
             />
@@ -74,23 +73,25 @@ export function EnforcementTab() {
 
       {/* Automation Gates */}
       <div className="space-y-4">
-        <h3 className="text-sm font-medium text-foreground">Automation</h3>
+        <h3 className="text-sm font-medium text-foreground">
+          {t('settings.enforcement.automation')}
+        </h3>
         <div className="divide-y">
           <ToggleRow
-            label="Squad Chat"
-            description="Auto-post task lifecycle events to squad chat"
+            label={t('settings.enforcement.squadChat')}
+            description={t('settings.enforcement.squadChatDescription')}
             checked={enforcement.squadChat ?? false}
             onCheckedChange={(v) => updateEnforcement('squadChat', v)}
           />
           <ToggleRow
-            label="Auto Telemetry"
-            description="Auto-emit run events on status changes"
+            label={t('settings.enforcement.autoTelemetry')}
+            description={t('settings.enforcement.autoTelemetryDescription')}
             checked={enforcement.autoTelemetry ?? false}
             onCheckedChange={(v) => updateEnforcement('autoTelemetry', v)}
           />
           <ToggleRow
-            label="Auto Time Tracking"
-            description="Auto-start/stop timers on status changes"
+            label={t('settings.enforcement.autoTimeTracking')}
+            description={t('settings.enforcement.autoTimeTrackingDescription')}
             checked={enforcement.autoTimeTracking ?? false}
             onCheckedChange={(v) => updateEnforcement('autoTimeTracking', v)}
           />
@@ -102,33 +103,30 @@ export function EnforcementTab() {
       {/* Orchestrator Delegation Section */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-medium text-foreground">Orchestrator Delegation</h3>
+          <h3 className="text-sm font-medium text-foreground">
+            {t('settings.enforcement.orchestratorDelegation')}
+          </h3>
           {delegationActive ? (
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/10 text-green-600 dark:text-green-400">
               <ShieldCheck className="h-3 w-3" />
-              <span className="text-xs font-medium">Active</span>
+              <span className="text-xs font-medium">{t('settings.enforcement.active')}</span>
             </div>
           ) : (
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
               <Shield className="h-3 w-3" />
-              <span className="text-xs font-medium">Inactive</span>
+              <span className="text-xs font-medium">{t('settings.enforcement.inactive')}</span>
             </div>
           )}
         </div>
 
         <div className="text-xs text-muted-foreground bg-muted/50 rounded-md px-3 py-2">
-          <p>
-            <strong>What is orchestrator delegation?</strong> When enabled, the designated
-            orchestrator agent is expected to coordinate work by delegating tasks to sub-agents
-            rather than doing implementation work directly. VK will warn when the orchestrator
-            starts doing hands-on work instead of delegating.
-          </p>
+          <p>{t('settings.enforcement.orchestratorWhatIs')}</p>
         </div>
 
         <div className="divide-y">
           <ToggleRow
-            label="Enable Delegation Enforcement"
-            description="Warn when orchestrator does work instead of delegating"
+            label={t('settings.enforcement.enableDelegationEnforcement')}
+            description={t('settings.enforcement.enableDelegationEnforcementDescription')}
             checked={enforcement.orchestratorDelegation ?? false}
             onCheckedChange={(v) => updateEnforcement('orchestratorDelegation', v)}
           />
@@ -137,8 +135,8 @@ export function EnforcementTab() {
             className={cn(!enforcement.orchestratorDelegation && 'opacity-50 pointer-events-none')}
           >
             <SettingRow
-              label="Orchestrator Agent"
-              description="The agent designated as the orchestrator / coordinator"
+              label={t('settings.enforcement.orchestratorAgent')}
+              description={t('settings.enforcement.orchestratorAgentDescription')}
             >
               <div className="flex items-center gap-2">
                 {orchestratorAgent && <Bot className="h-4 w-4 text-primary" />}
@@ -149,11 +147,13 @@ export function EnforcementTab() {
                   }
                 >
                   <SelectTrigger className="w-[180px] h-8">
-                    <SelectValue placeholder="Select agent..." />
+                    <SelectValue placeholder={t('settings.enforcement.selectAgent')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__none__">
-                      <span className="text-muted-foreground">None selected</span>
+                      <span className="text-muted-foreground">
+                        {t('settings.enforcement.noneSelected')}
+                      </span>
                     </SelectItem>
                     {enabledAgents.map((a) => (
                       <SelectItem key={a.type} value={a.type}>
@@ -169,8 +169,7 @@ export function EnforcementTab() {
 
         {enforcement.orchestratorDelegation && !orchestratorAgent && (
           <div className="text-xs text-amber-600 dark:text-amber-400 bg-amber-500/10 rounded-md px-3 py-2">
-            ⚠️ Delegation enforcement is enabled but no orchestrator agent is selected. Select an
-            agent above for enforcement to take effect.
+            ⚠️ {t('settings.enforcement.missingOrchestrator')}
           </div>
         )}
       </div>

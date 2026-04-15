@@ -6,18 +6,20 @@ import {
 } from '@/hooks/useStatusHistory';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Clock, Activity, Coffee } from 'lucide-react';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface StatusTimelineProps {
   date?: string;
 }
 
 function TimelineBar({ summary }: { summary: DailySummary }) {
+  const { t } = useI18n();
   const total = summary.activeMs + summary.idleMs + summary.errorMs;
 
   if (total === 0) {
     return (
       <div className="h-8 bg-muted rounded-md flex items-center justify-center text-sm text-muted-foreground">
-        No activity recorded
+        {t('dashboard.statusTimeline.noActivityRecorded')}
       </div>
     );
   }
@@ -61,6 +63,7 @@ function TimelineBar({ summary }: { summary: DailySummary }) {
 }
 
 export function StatusTimeline({ date }: StatusTimelineProps) {
+  const { t } = useI18n();
   const { data: summary, isLoading: summaryLoading } = useDailySummary(date);
 
   if (summaryLoading) {
@@ -77,7 +80,11 @@ export function StatusTimeline({ date }: StatusTimelineProps) {
   }
 
   if (!summary) {
-    return <div className="text-center text-muted-foreground py-4">No status data available</div>;
+    return (
+      <div className="text-center text-muted-foreground py-4">
+        {t('dashboard.statusTimeline.noStatusData')}
+      </div>
+    );
   }
 
   const activePercent = calculateActivePercent(summary);
@@ -90,9 +97,11 @@ export function StatusTimeline({ date }: StatusTimelineProps) {
         <div>
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-sm font-medium text-muted-foreground">
-              Daily Activity ({summary.date})
+              {t('dashboard.statusTimeline.dailyActivity')} ({summary.date})
             </h4>
-            <span className="text-sm font-medium">{activePercent}% active</span>
+            <span className="text-sm font-medium">
+              {t('dashboard.statusTimeline.activePercent', { value: activePercent })}
+            </span>
           </div>
           <TimelineBar summary={summary} />
         </div>
@@ -104,7 +113,9 @@ export function StatusTimeline({ date }: StatusTimelineProps) {
             <div className="text-lg font-bold text-green-500">
               {formatDurationMs(summary.activeMs)}
             </div>
-            <div className="text-xs text-muted-foreground">Active</div>
+            <div className="text-xs text-muted-foreground">
+              {t('dashboard.statusTimeline.active')}
+            </div>
           </div>
 
           <div className="rounded-lg border bg-muted/50 p-3 text-center">
@@ -112,13 +123,17 @@ export function StatusTimeline({ date }: StatusTimelineProps) {
             <div className="text-lg font-bold text-muted-foreground">
               {formatDurationMs(summary.idleMs)}
             </div>
-            <div className="text-xs text-muted-foreground">Idle</div>
+            <div className="text-xs text-muted-foreground">
+              {t('dashboard.statusTimeline.idle')}
+            </div>
           </div>
 
           <div className="rounded-lg border bg-card p-3 text-center">
             <Clock className="h-4 w-4 mx-auto mb-1 text-muted-foreground" />
             <div className="text-lg font-bold">{summary.transitions}</div>
-            <div className="text-xs text-muted-foreground">Transitions</div>
+            <div className="text-xs text-muted-foreground">
+              {t('dashboard.statusTimeline.transitions')}
+            </div>
           </div>
         </div>
       </div>
@@ -127,19 +142,19 @@ export function StatusTimeline({ date }: StatusTimelineProps) {
       <div className="flex items-center gap-4 text-xs text-muted-foreground justify-center pt-2 border-t">
         <div className="flex items-center gap-1">
           <div className="w-3 h-3 rounded bg-green-500" />
-          <span>Working/Thinking</span>
+          <span>{t('dashboard.statusTimeline.workingThinking')}</span>
         </div>
         <div className="flex items-center gap-1">
           <div className="w-3 h-3 rounded bg-blue-500" />
-          <span>Sub-agent</span>
+          <span>{t('dashboard.statusTimeline.subAgent')}</span>
         </div>
         <div className="flex items-center gap-1">
           <div className="w-3 h-3 rounded bg-gray-400" />
-          <span>Idle</span>
+          <span>{t('dashboard.statusTimeline.idle')}</span>
         </div>
         <div className="flex items-center gap-1">
           <div className="w-3 h-3 rounded bg-red-500" />
-          <span>Error</span>
+          <span>{t('dashboard.statusTimeline.error')}</span>
         </div>
       </div>
     </div>

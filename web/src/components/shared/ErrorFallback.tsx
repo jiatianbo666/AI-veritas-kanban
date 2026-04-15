@@ -1,6 +1,7 @@
 import { AlertCircle, ChevronDown, ChevronUp, RefreshCw, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 export type ErrorLevel = 'page' | 'section' | 'widget';
 
@@ -16,6 +17,7 @@ interface ErrorFallbackProps {
 
 function PageFallback({ error, onRetry: _onRetry }: Omit<ErrorFallbackProps, 'level'>) {
   const [showDetails, setShowDetails] = useState(false);
+  const { t } = useI18n();
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-background p-6">
@@ -25,10 +27,8 @@ function PageFallback({ error, onRetry: _onRetry }: Omit<ErrorFallbackProps, 'le
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold text-foreground">Something went wrong</h1>
-          <p className="text-sm text-muted-foreground">
-            An unexpected error prevented the application from loading.
-          </p>
+          <h1 className="text-2xl font-bold text-foreground">{t('errors.pageTitle')}</h1>
+          <p className="text-sm text-muted-foreground">{t('errors.pageBody')}</p>
         </div>
 
         {error && (
@@ -42,7 +42,7 @@ function PageFallback({ error, onRetry: _onRetry }: Omit<ErrorFallbackProps, 'le
               ) : (
                 <ChevronDown className="h-3 w-3" />
               )}
-              {showDetails ? 'Hide' : 'Show'} error details
+              {showDetails ? t('errors.hideErrorDetails') : t('errors.showErrorDetails')}
             </button>
 
             {showDetails && (
@@ -60,7 +60,7 @@ function PageFallback({ error, onRetry: _onRetry }: Omit<ErrorFallbackProps, 'le
           className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
         >
           <RefreshCw className="h-4 w-4" />
-          Reload
+          {t('common.reload')}
         </button>
       </div>
     </div>
@@ -73,6 +73,7 @@ function PageFallback({ error, onRetry: _onRetry }: Omit<ErrorFallbackProps, 'le
 
 function SectionFallback({ error, onRetry }: Omit<ErrorFallbackProps, 'level'>) {
   const [showDetails, setShowDetails] = useState(false);
+  const { t } = useI18n();
 
   return (
     <div className="flex items-center justify-center min-h-[200px] p-6">
@@ -80,13 +81,8 @@ function SectionFallback({ error, onRetry }: Omit<ErrorFallbackProps, 'level'>) 
         <div className="flex items-start gap-3">
           <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0 space-y-2">
-            <h3 className="text-base font-semibold text-foreground">
-              This section encountered an error
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              An unexpected error occurred. You can try again or reload the page if the issue
-              persists.
-            </p>
+            <h3 className="text-base font-semibold text-foreground">{t('errors.sectionTitle')}</h3>
+            <p className="text-sm text-muted-foreground">{t('errors.sectionBody')}</p>
 
             {error && (
               <div className="pt-2">
@@ -99,7 +95,7 @@ function SectionFallback({ error, onRetry }: Omit<ErrorFallbackProps, 'level'>) 
                   ) : (
                     <ChevronDown className="h-3 w-3" />
                   )}
-                  {showDetails ? 'Hide' : 'Show'} error details
+                  {showDetails ? t('errors.hideErrorDetails') : t('errors.showErrorDetails')}
                 </button>
 
                 {showDetails && (
@@ -123,7 +119,7 @@ function SectionFallback({ error, onRetry }: Omit<ErrorFallbackProps, 'level'>) 
             )}
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Retry
+            {t('common.retry')}
           </button>
         </div>
       </div>
@@ -136,12 +132,13 @@ function SectionFallback({ error, onRetry }: Omit<ErrorFallbackProps, 'level'>) 
 // ────────────────────────────────────────────────────────────
 
 function WidgetFallback({ onRetry }: Omit<ErrorFallbackProps, 'level'>) {
+  const { t } = useI18n();
   return (
     <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
       <AlertCircle className="h-3.5 w-3.5 text-red-400 flex-shrink-0" />
-      <span>Failed to render</span>
+      <span>{t('errors.widgetTitle')}</span>
       <button onClick={onRetry} className="text-xs text-primary hover:underline underline-offset-2">
-        Retry
+        {t('common.retry')}
       </button>
     </div>
   );

@@ -5,6 +5,7 @@ import React, { type ReactNode } from 'react';
 import { render, type RenderOptions } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WebSocketStatusProvider } from '@/contexts/WebSocketContext';
+import { I18nProvider } from '@/contexts/I18nContext';
 import type { ConnectionState } from '@/hooks/useWebSocket';
 import type {
   Task,
@@ -59,13 +60,15 @@ function AllProviders({ children, queryClient, wsStatus }: AllProvidersProps) {
   const ws = { ...DEFAULT_WS_STATUS, ...wsStatus };
   return (
     <QueryClientProvider client={qc}>
-      <WebSocketStatusProvider
-        isConnected={ws.isConnected}
-        connectionState={ws.connectionState}
-        reconnectAttempt={ws.reconnectAttempt}
-      >
-        {children}
-      </WebSocketStatusProvider>
+      <I18nProvider>
+        <WebSocketStatusProvider
+          isConnected={ws.isConnected}
+          connectionState={ws.connectionState}
+          reconnectAttempt={ws.reconnectAttempt}
+        >
+          {children}
+        </WebSocketStatusProvider>
+      </I18nProvider>
     </QueryClientProvider>
   );
 }

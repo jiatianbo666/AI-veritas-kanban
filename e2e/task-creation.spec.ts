@@ -22,13 +22,15 @@ test.describe('Task Creation', () => {
     await expect(page.locator('header')).toBeVisible();
 
     // Click the "New Task" button in the header
-    const createBtn = page.locator('header button', { hasText: /New Task|Create/ });
+    const createBtn = page.locator('header button', { hasText: /新建任务|New Task|Create/ });
     await createBtn.click();
 
     // Wait for the dialog to open
     const dialog = page.locator('[role="dialog"]');
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator('text=Create New Task')).toBeVisible();
+    await expect(
+      dialog.getByRole('heading', { name: /创建新任务|Create New Task/i })
+    ).toBeVisible();
 
     // Fill in the title
     const titleInput = dialog.locator('#title');
@@ -39,7 +41,7 @@ test.describe('Task Creation', () => {
     await descInput.fill('This task was created by an E2E test');
 
     // Submit the form
-    const submitBtn = dialog.locator('button[type="submit"]', { hasText: /Create/ });
+    const submitBtn = dialog.locator('button[type="submit"]', { hasText: /创建任务|Create/ });
     await submitBtn.click();
 
     // Dialog should close after the API call completes
@@ -67,14 +69,14 @@ test.describe('Task Creation', () => {
     await expect(page.locator('header')).toBeVisible();
 
     // Open create dialog
-    const createBtn = page.locator('header button', { hasText: /New Task|Create/ });
+    const createBtn = page.locator('header button', { hasText: /新建任务|New Task|Create/ });
     await createBtn.click();
 
     const dialog = page.locator('[role="dialog"]');
     await expect(dialog).toBeVisible();
 
     // The submit button should be disabled when the title is empty
-    const submitBtn = dialog.locator('button[type="submit"]', { hasText: /Create/ });
+    const submitBtn = dialog.locator('button[type="submit"]', { hasText: /创建任务|Create/ });
     const titleInput = dialog.locator('#title');
 
     // Verify the title input is empty
@@ -99,7 +101,7 @@ test.describe('Task Creation', () => {
     await page.goto('/');
 
     // Open create dialog
-    const createBtn = page.locator('header button', { hasText: /New Task|Create/ });
+    const createBtn = page.locator('header button', { hasText: /新建任务|New Task|Create/ });
     await createBtn.click();
 
     const dialog = page.locator('[role="dialog"]');
