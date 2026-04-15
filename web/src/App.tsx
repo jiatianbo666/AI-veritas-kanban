@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { KanbanBoard } from './components/board/KanbanBoard';
 import { Header } from './components/layout/Header';
 import { Toaster } from './components/ui/toaster';
@@ -210,6 +210,17 @@ function MainContent() {
   return <KanbanBoard />;
 }
 
+export function AppTitleSync() {
+  const { view } = useView();
+  const { t } = useI18n();
+
+  useEffect(() => {
+    document.title = `${t(`app.pageTitles.${view}`)} - Veritas Kanban`;
+  }, [t, view]);
+
+  return null;
+}
+
 // Main app content (only rendered when authenticated)
 function AppContent() {
   // Connect to WebSocket for real-time task updates
@@ -226,6 +237,7 @@ function AppContent() {
           <BulkActionsProvider>
             <TaskConfigProvider>
               <ViewProvider>
+                <AppTitleSync />
                 <div className="min-h-screen bg-background">
                   <SkipToContent />
                   <Header />
