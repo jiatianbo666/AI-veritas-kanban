@@ -28,10 +28,12 @@ import type {
   CreateTemplateInput,
 } from '@veritas-kanban/shared';
 import { exportAllTemplates, parseTemplateFile, checkDuplicateName } from '@/lib/template-io';
+import { useI18n } from '@/contexts/I18nContext';
 import { ManagedListManager } from '../ManagedListManager';
 import { AddTemplateForm, TemplateItem } from './TemplateComponents';
 
 export function ManageTab() {
+  const { t } = useI18n();
   const { data: _config } = useConfig();
   const { data: templates, isLoading: templatesLoading } = useTemplates();
   const taskTypesManager = useTaskTypesManager();
@@ -46,15 +48,15 @@ export function ManageTab() {
   const handleExportTemplates = () => {
     if (!templates || templates.length === 0) {
       toast({
-        title: 'Export failed',
-        description: 'No templates to export.',
+        title: t('settings.manage.exportFailed'),
+        description: t('settings.manage.noTemplatesToExport'),
       });
       return;
     }
     exportAllTemplates(templates);
     toast({
-      title: 'Export complete',
-      description: `${templates.length} template${templates.length === 1 ? '' : 's'} exported successfully.`,
+      title: t('settings.manage.exportComplete'),
+      description: t('settings.manage.exportCompleteDescription', { count: templates.length }),
     });
   };
 
@@ -86,14 +88,17 @@ export function ManageTab() {
         imported++;
       }
       toast({
-        title: 'Import complete',
-        description: `${imported} template${imported === 1 ? '' : 's'} imported${skipped > 0 ? `, ${skipped} duplicate${skipped === 1 ? '' : 's'} skipped` : ''}.`,
+        title: t('settings.manage.importComplete'),
+        description:
+          skipped > 0
+            ? t('settings.manage.importCompleteDescriptionWithSkipped', { imported, skipped })
+            : t('settings.manage.importCompleteDescription', { count: imported }),
       });
     } catch (err) {
       console.error('[Templates] Import failed:', err);
       toast({
-        title: 'Import failed',
-        description: err instanceof Error ? err.message : 'Invalid file',
+        title: t('settings.manage.importFailed'),
+        description: err instanceof Error ? err.message : t('settings.manage.invalidFile'),
       });
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -104,7 +109,7 @@ export function ManageTab() {
     <div className="space-y-6">
       {/* Task Types */}
       <div className="space-y-2">
-        <h3 className="text-sm font-medium">Task Types</h3>
+        <h3 className="text-sm font-medium">{t('settings.manage.taskTypes')}</h3>
         <div className="border rounded-md p-3">
           <ManagedListManager<TaskTypeConfig>
             title=""
@@ -118,7 +123,9 @@ export function ManageTab() {
             renderExtraFields={(item, onChange) => (
               <div className="flex items-center gap-4 mt-2">
                 <div className="flex items-center gap-2">
-                  <Label className="text-xs text-muted-foreground whitespace-nowrap">Icon</Label>
+                  <Label className="text-xs text-muted-foreground whitespace-nowrap">
+                    {t('settings.manage.icon')}
+                  </Label>
                   <Select value={item.icon} onValueChange={(icon) => onChange({ icon })}>
                     <SelectTrigger className="h-7 w-[120px]">
                       <SelectValue />
@@ -139,7 +146,9 @@ export function ManageTab() {
                   </Select>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Label className="text-xs text-muted-foreground whitespace-nowrap">Color</Label>
+                  <Label className="text-xs text-muted-foreground whitespace-nowrap">
+                    {t('settings.manage.color')}
+                  </Label>
                   <Select
                     value={item.color || 'border-l-gray-500'}
                     onValueChange={(color) => onChange({ color })}
@@ -168,7 +177,7 @@ export function ManageTab() {
 
       {/* Projects */}
       <div className="space-y-2">
-        <h3 className="text-sm font-medium">Projects</h3>
+        <h3 className="text-sm font-medium">{t('settings.manage.projects')}</h3>
         <div className="border rounded-md p-3">
           <ManagedListManager<ProjectConfig>
             title=""
@@ -182,16 +191,20 @@ export function ManageTab() {
             renderExtraFields={(item, onChange) => (
               <div className="flex items-center gap-4 mt-2">
                 <div className="flex items-center gap-2 flex-1">
-                  <Label className="text-xs text-muted-foreground whitespace-nowrap">Desc</Label>
+                  <Label className="text-xs text-muted-foreground whitespace-nowrap">
+                    {t('settings.manage.desc')}
+                  </Label>
                   <Input
                     value={item.description || ''}
                     onChange={(e) => onChange({ description: e.target.value })}
-                    placeholder="Optional..."
+                    placeholder={t('settings.manage.optional')}
                     className="h-7 flex-1"
                   />
                 </div>
                 <div className="flex items-center gap-2">
-                  <Label className="text-xs text-muted-foreground whitespace-nowrap">Color</Label>
+                  <Label className="text-xs text-muted-foreground whitespace-nowrap">
+                    {t('settings.manage.color')}
+                  </Label>
                   <Select
                     value={item.color || 'bg-muted'}
                     onValueChange={(color) => onChange({ color })}
@@ -220,7 +233,7 @@ export function ManageTab() {
 
       {/* Sprints */}
       <div className="space-y-2">
-        <h3 className="text-sm font-medium">Sprints</h3>
+        <h3 className="text-sm font-medium">{t('settings.manage.sprints')}</h3>
         <div className="border rounded-md p-3">
           <ManagedListManager<SprintConfig>
             title=""
@@ -233,11 +246,13 @@ export function ManageTab() {
             canDeleteCheck={sprintsManager.canDelete}
             renderExtraFields={(item, onChange) => (
               <div className="flex items-center gap-2 mt-2">
-                <Label className="text-xs text-muted-foreground whitespace-nowrap">Desc</Label>
+                <Label className="text-xs text-muted-foreground whitespace-nowrap">
+                  {t('settings.manage.desc')}
+                </Label>
                 <Input
                   value={item.description || ''}
                   onChange={(e) => onChange({ description: e.target.value })}
-                  placeholder="Optional..."
+                  placeholder={t('settings.manage.optional')}
                   className="h-7 flex-1"
                 />
               </div>
@@ -251,7 +266,7 @@ export function ManageTab() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-medium">Task Templates</h3>
+            <h3 className="text-sm font-medium">{t('settings.manage.taskTemplates')}</h3>
             <Button
               variant="ghost"
               size="sm"
@@ -263,16 +278,16 @@ export function ManageTab() {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={handleImportClick}>
-              <Upload className="h-4 w-4 mr-1" /> Import
+              <Upload className="h-4 w-4 mr-1" /> {t('settings.manage.import')}
             </Button>
             {templates && templates.length > 0 && (
               <Button variant="outline" size="sm" onClick={handleExportTemplates}>
-                <Download className="h-4 w-4 mr-1" /> Export
+                <Download className="h-4 w-4 mr-1" /> {t('settings.manage.export')}
               </Button>
             )}
             {!showAddTemplateForm && (
               <Button variant="outline" size="sm" onClick={() => setShowAddTemplateForm(true)}>
-                <Plus className="h-4 w-4 mr-1" /> Add
+                <Plus className="h-4 w-4 mr-1" /> {t('settings.manage.add')}
               </Button>
             )}
           </div>
@@ -283,23 +298,23 @@ export function ManageTab() {
             <div className="flex items-start gap-2">
               <Info className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
               <div className="space-y-2">
-                <p className="font-medium text-sm">Template Guide</p>
+                <p className="font-medium text-sm">{t('settings.manage.templateGuide')}</p>
                 <div className="text-xs text-muted-foreground space-y-1.5">
                   <div>
-                    <strong className="text-foreground">Simple:</strong> Pre-fill fields + subtask
-                    lists
+                    <strong className="text-foreground">{t('settings.manage.simple')}:</strong>{' '}
+                    {t('settings.manage.simpleDescription')}
                   </div>
                   <div>
-                    <strong className="text-foreground">Categories:</strong> Bug 🐛, Feature ✨,
-                    Sprint 🔄
+                    <strong className="text-foreground">{t('settings.manage.categories')}:</strong>{' '}
+                    {t('settings.manage.categoriesDescription')}
                   </div>
                   <div>
-                    <strong className="text-foreground">Variables:</strong> {'{{date}}'},{' '}
-                    {'{{project}}'}, {'{{custom}}'}
+                    <strong className="text-foreground">{t('settings.manage.variables')}:</strong>{' '}
+                    {t('settings.manage.variablesDescription')}
                   </div>
                   <div>
-                    <strong className="text-foreground">Blueprints:</strong> Multi-task with
-                    dependencies
+                    <strong className="text-foreground">{t('settings.manage.blueprints')}:</strong>{' '}
+                    {t('settings.manage.blueprintsDescription')}
                   </div>
                 </div>
               </div>
@@ -318,10 +333,10 @@ export function ManageTab() {
         {showAddTemplateForm && <AddTemplateForm onClose={() => setShowAddTemplateForm(false)} />}
 
         {templatesLoading ? (
-          <div className="text-sm text-muted-foreground">Loading...</div>
+          <div className="text-sm text-muted-foreground">{t('settings.manage.loading')}</div>
         ) : !templates || templates.length === 0 ? (
           <div className="text-sm text-muted-foreground py-4 text-center border rounded-md border-dashed">
-            No templates created.
+            {t('settings.manage.noTemplates')}
           </div>
         ) : (
           <div className="space-y-2">

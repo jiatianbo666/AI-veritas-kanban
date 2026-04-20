@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BudgetCard } from '@/components/dashboard/BudgetCard';
+import { useI18n, type TranslationParams } from '@/contexts/I18nContext';
 import { MultiAgentPanel } from './MultiAgentPanel';
 
 // ─── Agent State Types ───────────────────────────────────────────────
@@ -41,46 +42,46 @@ type AgentState = 'idle' | 'working' | 'thinking' | 'subagents' | 'error';
 interface StateConfig {
   color: string;
   bgColor: string;
-  label: string;
+  labelKey: string;
   icon: typeof Clock;
-  description: string;
+  descriptionKey: string;
 }
 
 const STATE_CONFIG: Record<AgentState, StateConfig> = {
   idle: {
     color: '#6b7280',
     bgColor: 'rgba(107, 114, 128, 0.15)',
-    label: 'Idle',
+    labelKey: 'boardSidebar.idle',
     icon: PauseCircle,
-    description: 'No agent active',
+    descriptionKey: 'boardSidebar.idleDescription',
   },
   working: {
     color: '#22c55e',
     bgColor: 'rgba(34, 197, 94, 0.15)',
-    label: 'Working',
+    labelKey: 'boardSidebar.working',
     icon: PlayCircle,
-    description: 'Agent executing task',
+    descriptionKey: 'boardSidebar.workingDescription',
   },
   thinking: {
     color: '#f59e0b',
     bgColor: 'rgba(245, 158, 11, 0.15)',
-    label: 'Thinking',
+    labelKey: 'boardSidebar.thinking',
     icon: Brain,
-    description: 'Planning next action',
+    descriptionKey: 'boardSidebar.thinkingDescription',
   },
   subagents: {
     color: '#8b5cf6',
     bgColor: 'rgba(139, 92, 246, 0.15)',
-    label: 'Sub-Agents',
+    labelKey: 'boardSidebar.subAgents',
     icon: Cpu,
-    description: 'Parallel execution',
+    descriptionKey: 'boardSidebar.subAgentsDescription',
   },
   error: {
     color: '#ef4444',
     bgColor: 'rgba(239, 68, 68, 0.15)',
-    label: 'Error',
+    labelKey: 'boardSidebar.error',
     icon: AlertCircle,
-    description: 'Something went wrong',
+    descriptionKey: 'boardSidebar.errorDescription',
   },
 };
 
@@ -95,14 +96,17 @@ function formatDuration(startTime: string): string {
   return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
 }
 
-function formatTimeAgo(timestamp: string): string {
+function formatTimeAgo(
+  timestamp: string,
+  t: (key: string, params?: TranslationParams) => string
+): string {
   const date = new Date(timestamp);
   const now = new Date();
   const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
+  if (seconds < 60) return t('boardSidebar.justNow');
+  if (seconds < 3600) return t('boardSidebar.minutesAgo', { count: Math.floor(seconds / 60) });
+  if (seconds < 86400) return t('boardSidebar.hoursAgo', { count: Math.floor(seconds / 3600) });
+  return t('boardSidebar.daysAgo', { count: Math.floor(seconds / 86400) });
 }
 
 // ─── Task Counter ────────────────────────────────────────────────────
@@ -129,6 +133,7 @@ function Counter({ label, value, icon, color = 'text-muted-foreground' }: Counte
 // ─── Agent Status Panel ──────────────────────────────────────────────
 
 function AgentStatusPanel({ onTaskClick }: { onTaskClick?: (taskId: string) => void }) {
+  const { t } = useI18n();
   const data = useRealtimeAgentStatus();
   const [uptimeStart, setUptimeStart] = useState<Date | null>(null);
   const [, forceUpdate] = useState(0);
@@ -187,9 +192,11 @@ function AgentStatusPanel({ onTaskClick }: { onTaskClick?: (taskId: string) => v
                 style={{ backgroundColor: config.color }}
               />
             )}
-            {data.subAgentCount > 0 ? `${data.subAgentCount} Agents` : config.label}
+            {data.subAgentCount > 0
+              ? t('boardSidebar.activeAgents', { count: data.subAgentCount })
+              : t(config.labelKey)}
           </div>
-          <div className="text-[11px] text-muted-foreground">{config.description}</div>
+          <div className="text-[11px] text-muted-foreground">{t(config.descriptionKey)}</div>
         </div>
       </div>
 
@@ -210,7 +217,9 @@ function AgentStatusPanel({ onTaskClick }: { onTaskClick?: (taskId: string) => v
       {state !== 'idle' && (
         <div className="space-y-1.5">
           <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-            {(data.activeAgents?.length || 0) > 1 ? 'Active Agents' : 'Current Task'}
+            {(data.activeAgents?.length || 0) > 1
+              ? t('boardSidebar.activeAgentsHeading')
+              : t('boardSidebar.currentTask')}
           </div>
           {data.activeAgents && data.activeAgents.length > 0 ? (
             <div className="space-y-1.5 max-h-[160px] overflow-y-auto">
@@ -277,14 +286,16 @@ function AgentStatusPanel({ onTaskClick }: { onTaskClick?: (taskId: string) => v
       {!data.isConnected && (
         <div className="text-[10px] text-amber-500/70 flex items-center gap-1">
           <span className="w-1.5 h-1.5 rounded-full bg-amber-500/50" />
-          Polling (WebSocket disconnected)
+          {t('boardSidebar.polling')}
         </div>
       )}
 
       {/* Last updated */}
       <div className="text-[10px] text-muted-foreground/40 pt-1 border-t border-border/50">
-        Updated {data.lastUpdated ? formatTimeAgo(data.lastUpdated) : 'never'}
-        {data.isStale && data.status !== 'idle' && ' (stale)'}
+        {t('boardSidebar.updated', {
+          value: data.lastUpdated ? formatTimeAgo(data.lastUpdated, t) : t('boardSidebar.never'),
+        })}
+        {data.isStale && data.status !== 'idle' && ` ${t('boardSidebar.stale')}`}
       </div>
     </div>
   );
@@ -299,6 +310,7 @@ function RecentStatusChanges({
   onOpenActivityLog: () => void;
   onTaskClick?: (taskId: string) => void;
 }) {
+  const { t } = useI18n();
   const { isConnected } = useWebSocketStatus();
 
   const { data: activities } = useQuery({
@@ -318,7 +330,7 @@ function RecentStatusChanges({
         onClick={onOpenActivityLog}
         className="flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground mb-2 uppercase tracking-wider hover:text-foreground transition-colors group w-full text-left"
       >
-        Recent Status Changes
+        {t('boardSidebar.recentStatusChanges')}
         <ExternalLink className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
       </button>
       <div className="space-y-1 max-h-[200px] overflow-y-auto">
@@ -346,18 +358,18 @@ function RecentStatusChanges({
               <span className="text-muted-foreground truncate flex-1">
                 <span className="font-medium">
                   {(() => {
-                    const t = activity.type as string;
-                    if (t === 'agent_started') return 'Agent Started';
-                    if (t === 'agent_stopped') return 'Agent Stopped';
-                    if (t === 'agent_completed') return 'Agent Completed';
-                    if (t === 'status_changed')
+                    const activityType = activity.type as string;
+                    if (activityType === 'agent_started') return t('boardSidebar.agentStarted');
+                    if (activityType === 'agent_stopped') return t('boardSidebar.agentStopped');
+                    if (activityType === 'agent_completed') return t('boardSidebar.agentCompleted');
+                    if (activityType === 'status_changed')
                       return `→ ${String(activity.details?.status ?? '')}`;
-                    if (t === 'task_created') return 'Created';
-                    if (t === 'task_demoted') return 'Demoted';
-                    if (t === 'task_promoted') return 'Promoted';
-                    if (t === 'task_archived') return 'Archived';
-                    if (t === 'task_updated') return 'Updated';
-                    return t;
+                    if (activityType === 'task_created') return t('boardSidebar.created');
+                    if (activityType === 'task_demoted') return t('boardSidebar.demoted');
+                    if (activityType === 'task_promoted') return t('boardSidebar.promoted');
+                    if (activityType === 'task_archived') return t('boardSidebar.archived');
+                    if (activityType === 'task_updated') return t('boardSidebar.updatedAction');
+                    return activityType;
                   })()}
                 </span>
                 {activity.taskTitle && (
@@ -365,12 +377,14 @@ function RecentStatusChanges({
                 )}
               </span>
               <span className="text-muted-foreground/50 shrink-0 text-[10px]">
-                {formatTimeAgo(activity.timestamp)}
+                {formatTimeAgo(activity.timestamp, t)}
               </span>
             </button>
           ))
         ) : (
-          <div className="text-[11px] text-muted-foreground/40 py-2">No recent changes</div>
+          <div className="text-[11px] text-muted-foreground/40 py-2">
+            {t('boardSidebar.noRecentChanges')}
+          </div>
         )}
       </div>
     </div>
@@ -384,6 +398,7 @@ interface BoardSidebarProps {
 }
 
 export function BoardSidebar({ onTaskClick }: BoardSidebarProps) {
+  const { t } = useI18n();
   const { setView } = useView();
   const { data: counts } = useTaskCounts(); // Use new counts endpoint for sidebar counters
 
@@ -392,39 +407,39 @@ export function BoardSidebar({ onTaskClick }: BoardSidebarProps) {
       {/* Task Counters */}
       <div className="rounded-lg border bg-card p-3 min-h-[220px]">
         <h3 className="text-[10px] font-medium text-muted-foreground mb-2 uppercase tracking-wider">
-          Tasks
+          {t('boardSidebar.tasks')}
         </h3>
         <div className="grid grid-cols-2 gap-2">
           <Counter
-            label="Backlog"
+            label={t('boardSidebar.backlog')}
             value={counts?.backlog || 0}
             icon={<Inbox className="h-3.5 w-3.5" />}
           />
           <Counter
-            label="To Do"
+            label={t('boardSidebar.todo')}
             value={counts?.todo || 0}
             icon={<ListTodo className="h-3.5 w-3.5" />}
           />
           <Counter
-            label="In Progress"
+            label={t('boardSidebar.inProgress')}
             value={counts?.['in-progress'] || 0}
             icon={<Play className="h-3.5 w-3.5" />}
             color="text-blue-500"
           />
           <Counter
-            label="Blocked"
+            label={t('boardSidebar.blocked')}
             value={counts?.blocked || 0}
             icon={<Ban className="h-3.5 w-3.5" />}
             color="text-red-500"
           />
           <Counter
-            label="Done"
+            label={t('boardSidebar.done')}
             value={counts?.done || 0}
             icon={<CheckCircle className="h-3.5 w-3.5" />}
             color="text-green-500"
           />
           <Counter
-            label="Archived"
+            label={t('boardSidebar.archivedTasks')}
             value={counts?.archived || 0}
             icon={<Archive className="h-3.5 w-3.5" />}
           />
@@ -439,7 +454,7 @@ export function BoardSidebar({ onTaskClick }: BoardSidebarProps) {
       {/* Multi-Agent Registry — all registered agents */}
       <div className="rounded-lg border bg-card p-3">
         <h3 className="text-[10px] font-medium text-muted-foreground mb-2 uppercase tracking-wider">
-          Agent Registry
+          {t('boardSidebar.agentRegistry')}
         </h3>
         <MultiAgentPanel onTaskClick={onTaskClick} />
       </div>
@@ -452,7 +467,7 @@ export function BoardSidebar({ onTaskClick }: BoardSidebarProps) {
 
       <div className="rounded-lg border bg-card p-3">
         <h3 className="mb-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-          Audit Trail
+          {t('boardSidebar.auditTrail')}
         </h3>
         <Button
           variant="outline"
@@ -461,7 +476,7 @@ export function BoardSidebar({ onTaskClick }: BoardSidebarProps) {
         >
           <span className="flex items-center gap-2">
             <GitBranch className="h-4 w-4" />
-            Decision Explorer
+            {t('boardSidebar.decisionExplorer')}
           </span>
           <ExternalLink className="h-4 w-4" />
         </Button>
@@ -474,11 +489,11 @@ export function BoardSidebar({ onTaskClick }: BoardSidebarProps) {
         >
           <div>
             <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              Policy Engine
+              {t('boardSidebar.policyEngine')}
             </div>
-            <div className="mt-1 text-sm font-medium">Manage guard policies</div>
+            <div className="mt-1 text-sm font-medium">{t('boardSidebar.manageGuardPolicies')}</div>
             <div className="text-xs text-muted-foreground">
-              Review policy packs, approvals, rate limits, and action blocks.
+              {t('boardSidebar.reviewPolicyPacks')}
             </div>
           </div>
           <ShieldAlert className="h-5 w-5 text-muted-foreground" />

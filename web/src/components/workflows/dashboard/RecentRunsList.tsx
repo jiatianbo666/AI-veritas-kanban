@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Clock, PlayCircle, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { WorkflowRun } from '@/hooks/useWorkflowStats';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface RecentRunsListProps {
   runs: WorkflowRun[];
@@ -19,6 +20,7 @@ export const RecentRunsList = memo(function RecentRunsList({
   statusFilter,
   onSelectRun,
 }: RecentRunsListProps) {
+  const { t } = useI18n();
   const filteredRuns = useMemo(() => {
     // Sort by startedAt descending, take top 50
     const sorted = [...runs].sort(
@@ -33,7 +35,7 @@ export const RecentRunsList = memo(function RecentRunsList({
   if (filteredRuns.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground">
-        {statusFilter !== 'all' ? 'No runs match your filter' : 'No recent runs'}
+        {statusFilter !== 'all' ? t('workflows.noRunsMatch') : t('workflows.noRecentRuns')}
       </div>
     );
   }
@@ -53,6 +55,7 @@ interface RecentRunCardProps {
 }
 
 const RecentRunCard = memo(function RecentRunCard({ run, onClick }: RecentRunCardProps) {
+  const { t } = useI18n();
   const duration = run.completedAt
     ? Math.floor((new Date(run.completedAt).getTime() - new Date(run.startedAt).getTime()) / 1000)
     : Math.floor((Date.now() - new Date(run.startedAt).getTime()) / 1000);
@@ -64,27 +67,27 @@ const RecentRunCard = memo(function RecentRunCard({ run, onClick }: RecentRunCar
     pending: {
       icon: Clock,
       color: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200',
-      label: 'Pending',
+      label: t('workflows.statuses.pending'),
     },
     running: {
       icon: PlayCircle,
       color: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
-      label: 'Running',
+      label: t('workflows.statuses.running'),
     },
     completed: {
       icon: CheckCircle2,
       color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-      label: 'Completed',
+      label: t('workflows.statuses.completed'),
     },
     failed: {
       icon: XCircle,
       color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
-      label: 'Failed',
+      label: t('workflows.statuses.failed'),
     },
     blocked: {
       icon: AlertCircle,
       color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
-      label: 'Blocked',
+      label: t('workflows.statuses.blocked'),
     },
   };
 
@@ -117,16 +120,22 @@ const RecentRunCard = memo(function RecentRunCard({ run, onClick }: RecentRunCar
           </div>
 
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
-            <div>Started: {new Date(run.startedAt).toLocaleString()}</div>
             <div>
-              Duration: {Math.floor(duration / 60)}m {duration % 60}s
+              {t('workflows.started')}: {new Date(run.startedAt).toLocaleString()}
             </div>
             <div>
-              Steps: {completedSteps}/{totalSteps}
+              {t('workflows.duration')}: {Math.floor(duration / 60)}m {duration % 60}s
+            </div>
+            <div>
+              {t('workflows.steps', { count: completedSteps })}: {completedSteps}/{totalSteps}
             </div>
           </div>
 
-          {run.error && <div className="mt-2 text-sm text-destructive">Error: {run.error}</div>}
+          {run.error && (
+            <div className="mt-2 text-sm text-destructive">
+              {t('workflows.error')}: {run.error}
+            </div>
+          )}
         </div>
       </div>
     </div>

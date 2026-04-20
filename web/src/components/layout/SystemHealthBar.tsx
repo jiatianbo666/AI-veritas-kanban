@@ -10,10 +10,11 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useSystemHealth, type OverallStatus } from '@/hooks/useSystemHealth';
+import { useI18n } from '@/contexts/I18nContext';
 
 // ─── Status Configuration ─────────────────────────────────────
 
-const STATUS_CONFIG: Record<
+function getStatusConfig(t: (key: string) => string): Record<
   OverallStatus,
   {
     icon: typeof CheckCircle2;
@@ -21,38 +22,40 @@ const STATUS_CONFIG: Record<
     barClass: string;
     iconClass: string;
   }
-> = {
-  stable: {
-    icon: CheckCircle2,
-    label: 'Stable',
-    barClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-    iconClass: 'text-emerald-600 dark:text-emerald-400',
-  },
-  reviewing: {
-    icon: Eye,
-    label: 'Reviewing',
-    barClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
-    iconClass: 'text-blue-600 dark:text-blue-400',
-  },
-  drifting: {
-    icon: TrendingDown,
-    label: 'Drifting',
-    barClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-    iconClass: 'text-amber-600 dark:text-amber-400',
-  },
-  elevated: {
-    icon: AlertTriangle,
-    label: 'Elevated',
-    barClass: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
-    iconClass: 'text-orange-600 dark:text-orange-400',
-  },
-  alert: {
-    icon: AlertOctagon,
-    label: 'Alert',
-    barClass: 'bg-red-500/10 text-red-700 dark:text-red-400',
-    iconClass: 'text-red-600 dark:text-red-400',
-  },
-};
+> {
+  return {
+    stable: {
+      icon: CheckCircle2,
+      label: t('systemHealth.statuses.stable'),
+      barClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+      iconClass: 'text-emerald-600 dark:text-emerald-400',
+    },
+    reviewing: {
+      icon: Eye,
+      label: t('systemHealth.statuses.reviewing'),
+      barClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+      iconClass: 'text-blue-600 dark:text-blue-400',
+    },
+    drifting: {
+      icon: TrendingDown,
+      label: t('systemHealth.statuses.drifting'),
+      barClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      iconClass: 'text-amber-600 dark:text-amber-400',
+    },
+    elevated: {
+      icon: AlertTriangle,
+      label: t('systemHealth.statuses.elevated'),
+      barClass: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+      iconClass: 'text-orange-600 dark:text-orange-400',
+    },
+    alert: {
+      icon: AlertOctagon,
+      label: t('systemHealth.statuses.alert'),
+      barClass: 'bg-red-500/10 text-red-700 dark:text-red-400',
+      iconClass: 'text-red-600 dark:text-red-400',
+    },
+  };
+}
 
 // ─── Signal Status Dot ────────────────────────────────────────
 
@@ -70,7 +73,9 @@ function SignalDot({ status }: { status: 'ok' | 'warn' | 'fail' | 'critical' }) 
  */
 export function SystemHealthBar() {
   const [expanded, setExpanded] = useState(false);
+  const { t } = useI18n();
   const { data, isLoading, isError } = useSystemHealth();
+  const statusConfig = getStatusConfig(t);
 
   // Don't render anything while loading or on error
   if (isLoading && !data) {
@@ -78,10 +83,10 @@ export function SystemHealthBar() {
       <div
         className="flex h-7 items-center justify-center border-b border-border bg-muted/30 text-xs text-muted-foreground"
         role="status"
-        aria-label="Loading system health"
+        aria-label={t('systemHealth.loading')}
       >
         <Loader2 className="mr-1.5 h-3 w-3 animate-spin" aria-hidden="true" />
-        Checking system health...
+        {t('systemHealth.checking')}
       </div>
     );
   }
@@ -94,17 +99,19 @@ export function SystemHealthBar() {
     return null;
   }
 
-  const config = STATUS_CONFIG[data.status];
+  const config = statusConfig[data.status];
   const StatusIcon = config.icon;
   const { system, agents, operations } = data.signals;
 
   // Build summary text
   const summaryParts: string[] = [];
   if (agents.total > 0) {
-    summaryParts.push(`${agents.online} agent${agents.online !== 1 ? 's' : ''} online`);
+    summaryParts.push(t('systemHealth.summaryOnline', { count: agents.online }));
   }
   if (operations.recentRuns > 0) {
-    summaryParts.push(`${Math.round(operations.successRate)}% success rate`);
+    summaryParts.push(
+      t('systemHealth.summarySuccessRate', { value: Math.round(operations.successRate) })
+    );
   }
   const summary = summaryParts.join(' \u00B7 ');
 
@@ -118,7 +125,11 @@ export function SystemHealthBar() {
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
         aria-controls="system-health-details"
-        aria-label={`System health: ${config.label}. ${summary}. Click to ${expanded ? 'collapse' : 'expand'} details.`}
+        aria-label={t('systemHealth.buttonAria', {
+          status: config.label,
+          summary,
+          action: expanded ? t('systemHealth.collapse') : t('systemHealth.expand'),
+        })}
       >
         <StatusIcon className={`h-3.5 w-3.5 ${config.iconClass}`} aria-hidden="true" />
         <span className="font-medium">{config.label}</span>
@@ -139,19 +150,31 @@ export function SystemHealthBar() {
           id="system-health-details"
           className="border-t border-border/50 px-4 py-3"
           role="region"
-          aria-label="System health details"
+          aria-label={t('systemHealth.detailsAria')}
         >
           <div className="mx-auto grid max-w-2xl grid-cols-3 gap-4 text-xs">
             {/* System signal */}
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 font-medium">
                 <SignalDot status={system.status} />
-                Infrastructure
+                {t('systemHealth.sections.infrastructure')}
               </div>
-              <ul className="space-y-0.5 text-muted-foreground" aria-label="Infrastructure checks">
-                <li>Storage: {system.storage ? 'OK' : 'Fail'}</li>
-                <li>Disk: {system.disk ? 'OK' : 'Fail'}</li>
-                <li>Memory: {system.memory ? 'OK' : 'High'}</li>
+              <ul
+                className="space-y-0.5 text-muted-foreground"
+                aria-label={t('systemHealth.infrastructureAria')}
+              >
+                <li>
+                  {t('systemHealth.labels.storage')}:{' '}
+                  {system.storage ? t('systemHealth.values.ok') : t('systemHealth.values.fail')}
+                </li>
+                <li>
+                  {t('systemHealth.labels.disk')}:{' '}
+                  {system.disk ? t('systemHealth.values.ok') : t('systemHealth.values.fail')}
+                </li>
+                <li>
+                  {t('systemHealth.labels.memory')}:{' '}
+                  {system.memory ? t('systemHealth.values.ok') : t('systemHealth.values.high')}
+                </li>
               </ul>
             </div>
 
@@ -159,12 +182,21 @@ export function SystemHealthBar() {
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 font-medium">
                 <SignalDot status={agents.status} />
-                Agents
+                {t('systemHealth.sections.agents')}
               </div>
-              <ul className="space-y-0.5 text-muted-foreground" aria-label="Agent status">
-                <li>Total: {agents.total}</li>
-                <li>Online: {agents.online}</li>
-                <li>Offline: {agents.offline}</li>
+              <ul
+                className="space-y-0.5 text-muted-foreground"
+                aria-label={t('systemHealth.agentStatusAria')}
+              >
+                <li>
+                  {t('systemHealth.labels.total')}: {agents.total}
+                </li>
+                <li>
+                  {t('systemHealth.labels.online')}: {agents.online}
+                </li>
+                <li>
+                  {t('systemHealth.labels.offline')}: {agents.offline}
+                </li>
               </ul>
             </div>
 
@@ -172,12 +204,21 @@ export function SystemHealthBar() {
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 font-medium">
                 <SignalDot status={operations.status} />
-                Operations
+                {t('systemHealth.sections.operations')}
               </div>
-              <ul className="space-y-0.5 text-muted-foreground" aria-label="Operations metrics">
-                <li>Recent runs: {operations.recentRuns}</li>
-                <li>Success rate: {Math.round(operations.successRate)}%</li>
-                <li>Failed: {operations.failedRuns}</li>
+              <ul
+                className="space-y-0.5 text-muted-foreground"
+                aria-label={t('systemHealth.operationsAria')}
+              >
+                <li>
+                  {t('systemHealth.labels.recentRuns')}: {operations.recentRuns}
+                </li>
+                <li>
+                  {t('systemHealth.labels.successRate')}: {Math.round(operations.successRate)}%
+                </li>
+                <li>
+                  {t('systemHealth.labels.failed')}: {operations.failedRuns}
+                </li>
               </ul>
             </div>
           </div>

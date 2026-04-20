@@ -40,6 +40,7 @@ import {
   useResolveFeedback,
   useUnresolvedFeedback,
 } from '@/hooks/useFeedback';
+import { useI18n } from '@/contexts/I18nContext';
 
 const CATEGORIES: FeedbackCategory[] = ['quality', 'performance', 'accuracy', 'safety', 'ux'];
 const SENTIMENTS: Sentiment[] = ['positive', 'neutral', 'negative'];
@@ -48,13 +49,13 @@ const SENTIMENT_COLORS: Record<Sentiment, string> = {
   neutral: '#64748b',
   negative: '#ef4444',
 };
-const CATEGORY_LABELS: Record<FeedbackCategory, string> = {
-  quality: 'Quality',
-  performance: 'Performance',
-  accuracy: 'Accuracy',
-  safety: 'Safety',
-  ux: 'UX',
-};
+function getCategoryLabel(category: FeedbackCategory, t: (key: string) => string): string {
+  return t(`feedback.categories.${category}`);
+}
+
+function getSentimentLabel(sentiment: Sentiment, t: (key: string) => string): string {
+  return t(`feedback.sentiments.${sentiment}`);
+}
 
 // ─── Star Rating Input ────────────────────────────────────────────────────────
 
@@ -68,6 +69,7 @@ function StarRating({
   readOnly?: boolean;
 }) {
   const [hovered, setHovered] = useState(0);
+  const { t } = useI18n();
   return (
     <div className="flex gap-1">
       {[1, 2, 3, 4, 5].map((star) => (
@@ -85,7 +87,7 @@ function StarRating({
           onClick={() => onChange?.(star)}
           onMouseEnter={() => !readOnly && setHovered(star)}
           onMouseLeave={() => !readOnly && setHovered(0)}
-          aria-label={`Rate ${star} star${star !== 1 ? 's' : ''}`}
+          aria-label={t('feedback.rateStars', { count: star })}
         >
           <Star className="h-5 w-5 fill-current" />
         </button>
@@ -97,6 +99,7 @@ function StarRating({
 // ─── Sentiment Badge ──────────────────────────────────────────────────────────
 
 function SentimentBadge({ sentiment }: { sentiment: Sentiment }) {
+  const { t } = useI18n();
   const colors: Record<Sentiment, string> = {
     positive: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
     neutral: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
@@ -106,7 +109,7 @@ function SentimentBadge({ sentiment }: { sentiment: Sentiment }) {
     <span
       className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${colors[sentiment]}`}
     >
-      {sentiment}
+      {getSentimentLabel(sentiment, t)}
     </span>
   );
 }
@@ -116,6 +119,7 @@ function SentimentBadge({ sentiment }: { sentiment: Sentiment }) {
 function SubmitTab() {
   const { toast } = useToast();
   const createFeedback = useCreateFeedback();
+  const { t } = useI18n();
 
   const [taskId, setTaskId] = useState('');
   const [agent, setAgent] = useState('');
@@ -132,11 +136,11 @@ function SubmitTab() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!taskId.trim()) {
-      toast({ title: 'Task ID required', variant: 'destructive' });
+      toast({ title: t('feedback.taskIdRequired'), variant: 'destructive' });
       return;
     }
     if (rating === 0) {
-      toast({ title: 'Please select a rating', variant: 'destructive' });
+      toast({ title: t('feedback.selectRating'), variant: 'destructive' });
       return;
     }
     try {
@@ -147,14 +151,14 @@ function SubmitTab() {
         comment: comment.trim() || undefined,
         categories: selectedCategories,
       });
-      toast({ title: 'Feedback submitted' });
+      toast({ title: t('feedback.submitted') });
       setTaskId('');
       setAgent('');
       setRating(0);
       setComment('');
       setSelectedCategories([]);
     } catch {
-      toast({ title: 'Failed to submit feedback', variant: 'destructive' });
+      toast({ title: t('feedback.submitFailed'), variant: 'destructive' });
     }
   };
 
@@ -162,7 +166,7 @@ function SubmitTab() {
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 p-4">
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="taskId">Task ID *</Label>
+          <Label htmlFor="taskId">{t('feedback.taskIdLabel')}</Label>
           <Input
             id="taskId"
             placeholder="task_xxx"
@@ -171,7 +175,7 @@ function SubmitTab() {
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="agent">Agent (optional)</Label>
+          <Label htmlFor="agent">{t('feedback.agentOptionalLabel')}</Label>
           <Input
             id="agent"
             placeholder="e.g. VERITAS"
@@ -182,12 +186,12 @@ function SubmitTab() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label>Rating *</Label>
+        <Label>{t('feedback.ratingLabel')}</Label>
         <StarRating value={rating} onChange={setRating} />
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label>Categories</Label>
+        <Label>{t('feedback.categoriesLabel')}</Label>
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.map((cat) => (
             <button
@@ -201,17 +205,17 @@ function SubmitTab() {
                   : 'border-border bg-transparent hover:bg-muted',
               ].join(' ')}
             >
-              {CATEGORY_LABELS[cat]}
+              {getCategoryLabel(cat, t)}
             </button>
           ))}
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="comment">Comment</Label>
+        <Label htmlFor="comment">{t('feedback.commentLabel')}</Label>
         <Textarea
           id="comment"
-          placeholder="What went well or didn't? Sentiment is detected automatically."
+          placeholder={t('feedback.commentPlaceholder')}
           rows={4}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
@@ -219,7 +223,7 @@ function SubmitTab() {
       </div>
 
       <Button type="submit" disabled={createFeedback.isPending}>
-        {createFeedback.isPending ? 'Submitting…' : 'Submit Feedback'}
+        {createFeedback.isPending ? t('feedback.submitting') : t('feedback.submitFeedback')}
       </Button>
     </form>
   );
@@ -231,6 +235,7 @@ function BrowseTab() {
   const { toast } = useToast();
   const deleteFeedback = useDeleteFeedback();
   const resolveFeedback = useResolveFeedback();
+  const { t } = useI18n();
 
   const [filters, setFilters] = useState<FeedbackListFilters>({});
 
@@ -239,18 +244,18 @@ function BrowseTab() {
   const handleResolve = async (id: string) => {
     try {
       await resolveFeedback.mutateAsync(id);
-      toast({ title: 'Marked as resolved' });
+      toast({ title: t('feedback.markedResolved') });
     } catch {
-      toast({ title: 'Failed to resolve', variant: 'destructive' });
+      toast({ title: t('feedback.resolveFailed'), variant: 'destructive' });
     }
   };
 
   const handleDelete = async (id: string) => {
     try {
       await deleteFeedback.mutateAsync(id);
-      toast({ title: 'Feedback deleted' });
+      toast({ title: t('feedback.feedbackDeleted') });
     } catch {
-      toast({ title: 'Failed to delete', variant: 'destructive' });
+      toast({ title: t('feedback.deleteFailed'), variant: 'destructive' });
     }
   };
 
@@ -259,12 +264,10 @@ function BrowseTab() {
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
         <Input
-          placeholder="Filter by agent"
+          placeholder={t('feedback.filterByAgent')}
           className="w-40"
           value={filters.agent ?? ''}
-          onChange={(e) =>
-            setFilters((f) => ({ ...f, agent: e.target.value || undefined }))
-          }
+          onChange={(e) => setFilters((f) => ({ ...f, agent: e.target.value || undefined }))}
         />
         <Select
           value={filters.sentiment ?? 'all'}
@@ -276,13 +279,13 @@ function BrowseTab() {
           }
         >
           <SelectTrigger className="w-36">
-            <SelectValue placeholder="Sentiment" />
+            <SelectValue placeholder={t('feedback.sentiment')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All sentiments</SelectItem>
+            <SelectItem value="all">{t('feedback.allSentiments')}</SelectItem>
             {SENTIMENTS.map((s) => (
               <SelectItem key={s} value={s}>
-                {s.charAt(0).toUpperCase() + s.slice(1)}
+                {getSentimentLabel(s, t)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -297,13 +300,13 @@ function BrowseTab() {
           }
         >
           <SelectTrigger className="w-36">
-            <SelectValue placeholder="Category" />
+            <SelectValue placeholder={t('feedback.category')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
+            <SelectItem value="all">{t('feedback.allCategories')}</SelectItem>
             {CATEGORIES.map((c) => (
               <SelectItem key={c} value={c}>
-                {CATEGORY_LABELS[c]}
+                {getCategoryLabel(c, t)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -318,20 +321,20 @@ function BrowseTab() {
           }
         >
           <SelectTrigger className="w-36">
-            <SelectValue placeholder="Status" />
+            <SelectValue placeholder={t('feedback.status')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            <SelectItem value="false">Unresolved</SelectItem>
-            <SelectItem value="true">Resolved</SelectItem>
+            <SelectItem value="all">{t('feedback.allStatuses')}</SelectItem>
+            <SelectItem value="false">{t('feedback.unresolved')}</SelectItem>
+            <SelectItem value="true">{t('feedback.resolved')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-sm text-muted-foreground">{t('feedback.loading')}</p>
       ) : items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No feedback found.</p>
+        <p className="text-sm text-muted-foreground">{t('feedback.noFeedbackFound')}</p>
       ) : (
         <ScrollArea className="h-[500px]">
           <div className="flex flex-col gap-3 pr-2">
@@ -359,6 +362,7 @@ function FeedbackCard({
   onResolve: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
+  const { t, locale } = useI18n();
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
@@ -368,25 +372,25 @@ function FeedbackCard({
             <SentimentBadge sentiment={item.sentiment} />
             {item.resolved && (
               <Badge variant="outline" className="text-green-600">
-                Resolved
+                {t('feedback.resolved')}
               </Badge>
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            Task: <span className="font-mono">{item.taskId}</span>
+            {t('feedback.taskPrefix')}: <span className="font-mono">{item.taskId}</span>
             {item.agent && (
               <>
                 {' '}
-                · Agent: <span className="font-medium">{item.agent}</span>
+                · {t('feedback.agentPrefix')}: <span className="font-medium">{item.agent}</span>
               </>
-            )}
-            {' '}· {new Date(item.createdAt).toLocaleDateString()}
+            )}{' '}
+            · {new Date(item.createdAt).toLocaleDateString(locale === 'zh-CN' ? 'zh-CN' : 'en-US')}
           </p>
           {item.categories.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-1">
               {item.categories.map((cat) => (
                 <Badge key={cat} variant="secondary" className="text-xs">
-                  {CATEGORY_LABELS[cat]}
+                  {getCategoryLabel(cat, t)}
                 </Badge>
               ))}
             </div>
@@ -401,7 +405,7 @@ function FeedbackCard({
               variant="ghost"
               size="icon"
               className="h-7 w-7 text-green-600 hover:text-green-700"
-              title="Mark resolved"
+              title={t('feedback.markResolved')}
               onClick={() => onResolve(item.id)}
             >
               <CheckCircle className="h-4 w-4" />
@@ -411,7 +415,7 @@ function FeedbackCard({
             variant="ghost"
             size="icon"
             className="h-7 w-7 text-destructive hover:text-destructive"
-            title="Delete"
+            title={t('feedback.deleteFeedback')}
             onClick={() => onDelete(item.id)}
           >
             <Trash2 className="h-4 w-4" />
@@ -426,51 +430,58 @@ function FeedbackCard({
 
 function AnalyticsTab() {
   const { data: analytics, isLoading } = useFeedbackAnalytics();
+  const { t } = useI18n();
 
   const sentimentChartData = useMemo(
     () =>
       analytics
         ? SENTIMENTS.map((s) => ({
-            name: s.charAt(0).toUpperCase() + s.slice(1),
+            name: getSentimentLabel(s, t),
             count: analytics.sentimentBreakdown[s] ?? 0,
             fill: SENTIMENT_COLORS[s],
           }))
         : [],
-    [analytics]
+    [analytics, t]
   );
 
   const categoryChartData = useMemo(
     () =>
       analytics
         ? CATEGORIES.map((cat) => ({
-            name: CATEGORY_LABELS[cat],
+            name: getCategoryLabel(cat, t),
             count: analytics.categoryBreakdown[cat] ?? 0,
           }))
         : [],
-    [analytics]
+    [analytics, t]
   );
 
-  if (isLoading) return <p className="p-4 text-sm text-muted-foreground">Loading analytics…</p>;
-  if (!analytics)
-    return <p className="p-4 text-sm text-muted-foreground">No analytics data yet.</p>;
+  if (isLoading) {
+    return <p className="p-4 text-sm text-muted-foreground">{t('feedback.loadingAnalytics')}</p>;
+  }
+  if (!analytics) {
+    return <p className="p-4 text-sm text-muted-foreground">{t('feedback.noAnalyticsYet')}</p>;
+  }
 
   return (
     <ScrollArea className="h-[600px]">
       <div className="flex flex-col gap-6 p-4">
         {/* Summary cards */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <MetricCard label="Total Feedback" value={analytics.totalFeedback} />
-          <MetricCard label="Avg Rating" value={`${analytics.averageRating.toFixed(2)} ★`} />
-          <MetricCard label="Unresolved" value={analytics.unresolvedCount} />
+          <MetricCard label={t('feedback.totalFeedback')} value={analytics.totalFeedback} />
           <MetricCard
-            label="Positive Rate"
+            label={t('feedback.averageRating')}
+            value={`${analytics.averageRating.toFixed(2)} ★`}
+          />
+          <MetricCard label={t('feedback.unresolved')} value={analytics.unresolvedCount} />
+          <MetricCard
+            label={t('feedback.positiveRate')}
             value={`${analytics.totalFeedback > 0 ? Math.round(((analytics.sentimentBreakdown.positive ?? 0) / analytics.totalFeedback) * 100) : 0}%`}
           />
         </div>
 
         {/* Rating distribution */}
         <div>
-          <h3 className="mb-3 text-sm font-semibold">Rating Distribution</h3>
+          <h3 className="mb-3 text-sm font-semibold">{t('feedback.ratingDistribution')}</h3>
           <div className="flex flex-col gap-2">
             {[5, 4, 3, 2, 1].map((star) => {
               const entry = analytics.ratingDistribution.find((r) => r.star === star);
@@ -484,9 +495,7 @@ function AnalyticsTab() {
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <span className="w-10 text-right text-muted-foreground">
-                    {pct.toFixed(0)}%
-                  </span>
+                  <span className="w-10 text-right text-muted-foreground">{pct.toFixed(0)}%</span>
                 </div>
               );
             })}
@@ -496,18 +505,14 @@ function AnalyticsTab() {
         {/* Satisfaction trend */}
         {analytics.satisfactionTrends.length > 0 && (
           <div>
-            <h3 className="mb-3 text-sm font-semibold">Satisfaction Trend</h3>
+            <h3 className="mb-3 text-sm font-semibold">{t('feedback.satisfactionTrend')}</h3>
             <ResponsiveContainer width="100%" height={200}>
               <LineChart data={analytics.satisfactionTrends}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 11 }}
-                  className="fill-muted-foreground"
-                />
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
                 <YAxis domain={[0, 5]} tick={{ fontSize: 11 }} className="fill-muted-foreground" />
                 <Tooltip
-                  formatter={(val) => [`${Number(val).toFixed(2)}`, 'Avg Rating']}
+                  formatter={(val) => [`${Number(val).toFixed(2)}`, t('feedback.averageRating')]}
                   contentStyle={{ fontSize: 12 }}
                 />
                 <Line
@@ -525,28 +530,38 @@ function AnalyticsTab() {
 
         {/* Sentiment breakdown */}
         <div>
-          <h3 className="mb-3 text-sm font-semibold">Sentiment Breakdown</h3>
+          <h3 className="mb-3 text-sm font-semibold">{t('feedback.sentimentBreakdown')}</h3>
           <ResponsiveContainer width="100%" height={160}>
             <BarChart data={sentimentChartData}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
               <XAxis dataKey="name" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
               <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" />
               <Tooltip contentStyle={{ fontSize: 12 }} />
-              <Bar dataKey="count" name="Count" fill="#0f766e" radius={[3, 3, 0, 0]} />
+              <Bar
+                dataKey="count"
+                name={t('common.metrics')}
+                fill="#0f766e"
+                radius={[3, 3, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
         {/* Category breakdown */}
         <div>
-          <h3 className="mb-3 text-sm font-semibold">Category Breakdown</h3>
+          <h3 className="mb-3 text-sm font-semibold">{t('feedback.categoryBreakdown')}</h3>
           <ResponsiveContainer width="100%" height={160}>
             <BarChart data={categoryChartData}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
               <XAxis dataKey="name" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
               <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" />
               <Tooltip contentStyle={{ fontSize: 12 }} />
-              <Bar dataKey="count" name="Count" fill="#2563eb" radius={[3, 3, 0, 0]} />
+              <Bar
+                dataKey="count"
+                name={t('common.metrics')}
+                fill="#2563eb"
+                radius={[3, 3, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -554,7 +569,7 @@ function AnalyticsTab() {
         {/* Per-agent scores */}
         {analytics.agentScores.length > 0 && (
           <div>
-            <h3 className="mb-3 text-sm font-semibold">Per-Agent Scores</h3>
+            <h3 className="mb-3 text-sm font-semibold">{t('feedback.perAgentScores')}</h3>
             <div className="flex flex-col gap-2">
               {analytics.agentScores.map((score) => (
                 <div
@@ -565,7 +580,8 @@ function AnalyticsTab() {
                   <div className="flex items-center gap-3">
                     <StarRating value={Math.round(score.averageRating)} readOnly />
                     <span className="text-muted-foreground">
-                      {score.averageRating.toFixed(2)} · {score.totalFeedback} reviews
+                      {score.averageRating.toFixed(2)} ·{' '}
+                      {t('feedback.reviews', { count: score.totalFeedback })}
                     </span>
                   </div>
                 </div>
@@ -591,23 +607,24 @@ function MetricCard({ label, value }: { label: string; value: string | number })
 
 export function FeedbackPanel() {
   const { data: unresolved = [] } = useUnresolvedFeedbackCount();
+  const { t } = useI18n();
 
   return (
     <div className="flex flex-col gap-0 rounded-xl border bg-card shadow-sm">
       <div className="flex items-center gap-2 border-b px-4 py-3">
         <MessageSquare className="h-4 w-4 text-muted-foreground" />
-        <h2 className="text-sm font-semibold">User Feedback</h2>
+        <h2 className="text-sm font-semibold">{t('feedback.panelTitle')}</h2>
         {unresolved.length > 0 && (
           <Badge variant="destructive" className="ml-auto text-xs">
-            {unresolved.length} unresolved
+            {t('feedback.unresolvedCount', { count: unresolved.length })}
           </Badge>
         )}
       </div>
       <Tabs defaultValue="submit">
         <TabsList className="mx-4 mt-3 mb-0">
-          <TabsTrigger value="submit">Submit</TabsTrigger>
-          <TabsTrigger value="browse">Browse</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="submit">{t('feedback.submit')}</TabsTrigger>
+          <TabsTrigger value="browse">{t('feedback.browse')}</TabsTrigger>
+          <TabsTrigger value="analytics">{t('feedback.analytics')}</TabsTrigger>
         </TabsList>
         <TabsContent value="submit">
           <SubmitTab />

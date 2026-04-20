@@ -28,6 +28,7 @@ import {
   useScoringProfiles,
   useUpdateScoringProfile,
 } from '@/hooks/useScoring';
+import { useI18n } from '@/contexts/I18nContext';
 import { ScoreExplorer } from './ScoreExplorer';
 
 interface ScoringProfilesProps {
@@ -78,7 +79,17 @@ const scorerTypeOptions: ScorerType[] = [
   'CustomExpression',
 ];
 
+function compositeMethodLabel(
+  method: CreateScoringProfileInput['compositeMethod'],
+  t: (key: string) => string
+) {
+  if (method === 'minimum') return t('scoring.minimum');
+  if (method === 'geometricMean') return t('scoring.geometricMean');
+  return t('scoring.weightedAverage');
+}
+
 export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const { data: profiles = [], isLoading } = useScoringProfiles();
   const createProfile = useCreateScoringProfile();
@@ -155,7 +166,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
 
   const handleSave = async () => {
     if (!draft.name.trim()) {
-      toast({ title: 'Profile name is required', variant: 'destructive' });
+      toast({ title: t('scoring.profileNameRequired'), variant: 'destructive' });
       return;
     }
 
@@ -166,17 +177,17 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
           input: draft,
         });
         setSelectedProfileId(updated.id);
-        toast({ title: 'Scoring profile updated' });
+        toast({ title: t('scoring.profileUpdated') });
       } else {
         const created = await createProfile.mutateAsync(draft);
         setSelectedProfileId(created.id);
         setEvaluationForm((current) => ({ ...current, profileId: created.id }));
-        toast({ title: 'Scoring profile created' });
+        toast({ title: t('scoring.profileCreated') });
       }
     } catch (error) {
       toast({
-        title: 'Failed to save profile',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('scoring.failedToSave'),
+        description: error instanceof Error ? error.message : t('common.unknownError'),
         variant: 'destructive',
       });
     }
@@ -187,11 +198,11 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
       await deleteProfile.mutateAsync(profile.id);
       setSelectedProfileId('');
       setDraft(createEmptyDraft());
-      toast({ title: 'Scoring profile deleted' });
+      toast({ title: t('scoring.profileDeleted') });
     } catch (error) {
       toast({
-        title: 'Failed to delete profile',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('scoring.failedToDelete'),
+        description: error instanceof Error ? error.message : t('common.unknownError'),
         variant: 'destructive',
       });
     }
@@ -200,7 +211,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
   const handleEvaluate = async () => {
     if (!evaluationForm.profileId || !evaluationForm.output.trim()) {
       toast({
-        title: 'Profile and output are required',
+        title: t('scoring.profileAndOutputRequired'),
         variant: 'destructive',
       });
       return;
@@ -213,11 +224,11 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
         taskId: evaluationForm.taskId || undefined,
       });
       setActiveTab('explorer');
-      toast({ title: 'Evaluation recorded' });
+      toast({ title: t('scoring.evaluationRecorded') });
     } catch (error) {
       toast({
-        title: 'Evaluation failed',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('scoring.evaluationFailed'),
+        description: error instanceof Error ? error.message : t('common.unknownError'),
         variant: 'destructive',
       });
     }
@@ -228,27 +239,30 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
       <div className="border-b bg-card px-6 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back to board">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onBack}
+              aria-label={t('scoring.backToBoard')}
+            >
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div>
-              <h1 className="text-2xl font-bold">Agent Output Scoring</h1>
-              <p className="text-sm text-muted-foreground">
-                Manage scoring profiles and inspect evaluation trends over time
-              </p>
+              <h1 className="text-2xl font-bold">{t('scoring.title')}</h1>
+              <p className="text-sm text-muted-foreground">{t('scoring.description')}</p>
             </div>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={handleCreateNew}>
               <Plus className="mr-2 h-4 w-4" />
-              New Profile
+              {t('scoring.newProfile')}
             </Button>
             <Button
               onClick={handleSave}
               disabled={createProfile.isPending || updateProfile.isPending}
             >
               <Save className="mr-2 h-4 w-4" />
-              Save Profile
+              {t('scoring.saveProfile')}
             </Button>
           </div>
         </div>
@@ -257,22 +271,22 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
       <div className="flex-1 overflow-hidden px-6 pb-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex h-full flex-col gap-4">
           <TabsList className="w-fit">
-            <TabsTrigger value="profiles">Profiles</TabsTrigger>
-            <TabsTrigger value="explorer">Score Explorer</TabsTrigger>
+            <TabsTrigger value="profiles">{t('scoring.profilesTab')}</TabsTrigger>
+            <TabsTrigger value="explorer">{t('scoring.explorerTab')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="profiles" className="m-0 flex min-h-0 flex-1 gap-4">
             <div className="flex w-[340px] min-w-[320px] flex-col rounded-lg border bg-card">
               <div className="border-b px-4 py-3">
-                <div className="font-semibold">Scoring Profiles</div>
+                <div className="font-semibold">{t('scoring.profilesTitle')}</div>
                 <div className="text-sm text-muted-foreground">
-                  Built-ins are read-only. Duplicate them to customize.
+                  {t('scoring.profilesDescription')}
                 </div>
               </div>
               <ScrollArea className="flex-1">
                 <div className="divide-y">
                   {isLoading ? (
-                    <div className="p-4 text-sm text-muted-foreground">Loading profiles…</div>
+                    <div className="p-4 text-sm text-muted-foreground">{t('common.loading')}</div>
                   ) : (
                     profiles.map((profile) => (
                       <button
@@ -285,15 +299,19 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                         <div className="flex items-center justify-between gap-2">
                           <div className="font-medium">{profile.name}</div>
                           <div className="flex gap-2">
-                            {profile.builtIn && <Badge variant="secondary">Built-in</Badge>}
-                            <Badge variant="outline">{profile.compositeMethod}</Badge>
+                            {profile.builtIn && (
+                              <Badge variant="secondary">{t('scoring.builtIn')}</Badge>
+                            )}
+                            <Badge variant="outline">
+                              {compositeMethodLabel(profile.compositeMethod, t)}
+                            </Badge>
                           </div>
                         </div>
                         {profile.description && (
                           <div className="text-sm text-muted-foreground">{profile.description}</div>
                         )}
                         <div className="text-xs text-muted-foreground">
-                          {profile.scorers.length} scorer{profile.scorers.length === 1 ? '' : 's'}
+                          {t('scoring.scorerCount', { count: profile.scorers.length })}
                         </div>
                       </button>
                     ))
@@ -308,10 +326,10 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <h2 className="text-lg font-semibold">
-                        {selectedProfile ? selectedProfile.name : 'New scoring profile'}
+                        {selectedProfile ? selectedProfile.name : t('scoring.newScoringProfile')}
                       </h2>
                       <p className="text-sm text-muted-foreground">
-                        Define weighted scorers and a composite strategy.
+                        {t('scoring.defineWeightedScorers')}
                       </p>
                     </div>
                     {selectedProfile && (
@@ -322,7 +340,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                           onClick={() => handleDuplicate(selectedProfile)}
                         >
                           <Copy className="mr-2 h-4 w-4" />
-                          Duplicate
+                          {t('scoring.duplicate')}
                         </Button>
                         {!selectedProfile.builtIn && (
                           <Button
@@ -331,7 +349,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                             onClick={() => handleDelete(selectedProfile)}
                           >
                             <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
+                            {t('scoring.delete')}
                           </Button>
                         )}
                       </div>
@@ -340,7 +358,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
 
                   <div className="grid gap-4 lg:grid-cols-2">
                     <div className="space-y-2">
-                      <label className="text-sm font-medium">Name</label>
+                      <label className="text-sm font-medium">{t('scoring.name')}</label>
                       <Input
                         value={draft.name}
                         onChange={(event) =>
@@ -350,7 +368,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-sm font-medium">Composite Method</label>
+                      <label className="text-sm font-medium">{t('scoring.compositeMethod')}</label>
                       <Select
                         value={draft.compositeMethod}
                         onValueChange={(value) =>
@@ -365,16 +383,20 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="weightedAvg">Weighted average</SelectItem>
-                          <SelectItem value="minimum">Minimum</SelectItem>
-                          <SelectItem value="geometricMean">Geometric mean</SelectItem>
+                          <SelectItem value="weightedAvg">
+                            {t('scoring.weightedAverage')}
+                          </SelectItem>
+                          <SelectItem value="minimum">{t('scoring.minimum')}</SelectItem>
+                          <SelectItem value="geometricMean">
+                            {t('scoring.geometricMean')}
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Description</label>
+                    <label className="text-sm font-medium">{t('scoring.descriptionLabel')}</label>
                     <Textarea
                       value={draft.description || ''}
                       onChange={(event) =>
@@ -387,7 +409,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
 
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
-                      <h3 className="font-semibold">Scorers</h3>
+                      <h3 className="font-semibold">{t('scoring.scorers')}</h3>
                       <Button
                         variant="outline"
                         size="sm"
@@ -400,7 +422,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                         disabled={selectedProfile?.builtIn}
                       >
                         <Plus className="mr-2 h-4 w-4" />
-                        Add Scorer
+                        {t('scoring.addScorer')}
                       </Button>
                     </div>
 
@@ -441,7 +463,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                                   <SelectContent>
                                     {scorerTypeOptions.map((type) => (
                                       <SelectItem key={type} value={type}>
-                                        {type}
+                                        {t(`scoring.scorerTypes.${type}`)}
                                       </SelectItem>
                                     ))}
                                   </SelectContent>
@@ -451,6 +473,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                                   min="0"
                                   step="0.1"
                                   value={String(scorer.weight)}
+                                  aria-label={t('scoring.weight')}
                                   onChange={(event) =>
                                     updateScorer(index, (current) => ({
                                       ...current,
@@ -480,7 +503,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                             <div className="grid gap-3 lg:grid-cols-2">
                               <div className="space-y-2">
                                 <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                                  Target
+                                  {t('scoring.target')}
                                 </label>
                                 <Select
                                   value={scorer.target || 'output'}
@@ -496,9 +519,11 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="output">Output</SelectItem>
-                                    <SelectItem value="action">Action</SelectItem>
-                                    <SelectItem value="combined">Combined</SelectItem>
+                                    <SelectItem value="output">{t('scoring.output')}</SelectItem>
+                                    <SelectItem value="action">{t('scoring.action')}</SelectItem>
+                                    <SelectItem value="combined">
+                                      {t('scoring.combined')}
+                                    </SelectItem>
                                   </SelectContent>
                                 </Select>
                               </div>
@@ -506,7 +531,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                               {'keywords' in scorer && (
                                 <div className="space-y-2">
                                   <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                                    Keywords
+                                    {t('scoring.keywords')}
                                   </label>
                                   <Input
                                     value={scorer.keywords.join(', ')}
@@ -528,7 +553,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                                 <>
                                   <div className="space-y-2">
                                     <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                                      Regex Pattern
+                                      {t('scoring.regexPattern')}
                                     </label>
                                     <Input
                                       value={scorer.pattern}
@@ -543,7 +568,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                                   </div>
                                   <div className="space-y-2">
                                     <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                                      Flags
+                                      {t('scoring.flags')}
                                     </label>
                                     <Input
                                       value={scorer.flags || ''}
@@ -563,7 +588,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                                 <>
                                   <div className="space-y-2">
                                     <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                                      Value Path
+                                      {t('scoring.valuePath')}
                                     </label>
                                     <Input
                                       value={scorer.valuePath}
@@ -579,7 +604,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                                   <div className="grid gap-3 sm:grid-cols-2">
                                     <Input
                                       type="number"
-                                      placeholder="Min"
+                                      placeholder={t('scoring.min')}
                                       value={scorer.min ?? ''}
                                       onChange={(event) =>
                                         updateScorer(index, (current) => ({
@@ -594,7 +619,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                                     />
                                     <Input
                                       type="number"
-                                      placeholder="Max"
+                                      placeholder={t('scoring.max')}
                                       value={scorer.max ?? ''}
                                       onChange={(event) =>
                                         updateScorer(index, (current) => ({
@@ -614,7 +639,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                               {'expression' in scorer && (
                                 <div className="space-y-2 lg:col-span-2">
                                   <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                                    Expression
+                                    {t('scoring.expression')}
                                   </label>
                                   <Textarea
                                     rows={3}
@@ -639,9 +664,9 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
 
                 <div className="space-y-4 rounded-lg border bg-card p-4">
                   <div>
-                    <h2 className="text-lg font-semibold">Run Evaluation</h2>
+                    <h2 className="text-lg font-semibold">{t('scoring.runEvaluation')}</h2>
                     <p className="text-sm text-muted-foreground">
-                      Score an action/output pair against the selected profile.
+                      {t('scoring.runEvaluationDescription')}
                     </p>
                   </div>
 
@@ -653,7 +678,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                       }
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select profile" />
+                        <SelectValue placeholder={t('scoring.selectProfile')} />
                       </SelectTrigger>
                       <SelectContent>
                         {profiles.map((profile) => (
@@ -665,7 +690,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                     </Select>
 
                     <Input
-                      placeholder="Agent (optional)"
+                      placeholder={t('scoring.agentOptionalPlaceholder')}
                       value={evaluationForm.agent || ''}
                       onChange={(event) =>
                         setEvaluationForm((current) => ({ ...current, agent: event.target.value }))
@@ -673,7 +698,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                     />
 
                     <Input
-                      placeholder="Task ID (optional)"
+                      placeholder={t('scoring.taskOptionalPlaceholder')}
                       value={evaluationForm.taskId || ''}
                       onChange={(event) =>
                         setEvaluationForm((current) => ({ ...current, taskId: event.target.value }))
@@ -682,7 +707,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
 
                     <Textarea
                       rows={4}
-                      placeholder="Action text"
+                      placeholder={t('scoring.actionText')}
                       value={evaluationForm.action || ''}
                       onChange={(event) =>
                         setEvaluationForm((current) => ({ ...current, action: event.target.value }))
@@ -691,7 +716,7 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
 
                     <Textarea
                       rows={10}
-                      placeholder="Agent output"
+                      placeholder={t('scoring.agentOutput')}
                       value={evaluationForm.output}
                       onChange={(event) =>
                         setEvaluationForm((current) => ({ ...current, output: event.target.value }))
@@ -699,14 +724,14 @@ export function ScoringProfiles({ onBack }: ScoringProfilesProps) {
                     />
 
                     <Button onClick={handleEvaluate} disabled={runEvaluation.isPending}>
-                      Score Output
+                      {t('scoring.scoreOutput')}
                     </Button>
                   </div>
 
                   {runEvaluation.data && (
                     <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
                       <div className="flex items-center justify-between gap-3">
-                        <div className="font-medium">Latest Evaluation</div>
+                        <div className="font-medium">{t('scoring.latestEvaluation')}</div>
                         <Badge>{Math.round(runEvaluation.data.compositeScore * 100)}%</Badge>
                       </div>
                       {runEvaluation.data.scores.map((score) => (

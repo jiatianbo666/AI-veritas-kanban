@@ -21,6 +21,7 @@ import {
 import { Play, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import type { Task } from '@veritas-kanban/shared';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface WorkflowSectionProps {
   task: Task;
@@ -46,6 +47,7 @@ interface WorkflowRun {
 }
 
 export function WorkflowSection({ task, open, onOpenChange }: WorkflowSectionProps) {
+  const { t } = useI18n();
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
   const [activeRuns, setActiveRuns] = useState<WorkflowRun[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -97,16 +99,17 @@ export function WorkflowSection({ task, open, onOpenChange }: WorkflowSectionPro
       const runJson = await response.json();
       const run = runJson.data ?? runJson;
       toast({
-        title: 'Workflow run started',
-        description: `Run ID: ${run.id}`,
+        title: t('task.workflowSection.runStarted'),
+        description: t('task.workflowSection.runId', { id: run.id }),
       });
 
       // Add to active runs
       setActiveRuns((previousRuns) => [...previousRuns, run]);
     } catch (error) {
       toast({
-        title: '❌ Failed to start workflow run',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('task.workflowSection.failedToStart'),
+        description:
+          error instanceof Error ? error.message : t('task.workflowSection.unknownError'),
       });
     } finally {
       setIsStarting(null);
@@ -117,8 +120,8 @@ export function WorkflowSection({ task, open, onOpenChange }: WorkflowSectionPro
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Run Workflow</DialogTitle>
-          <DialogDescription>Select a workflow to run against this task</DialogDescription>
+          <DialogTitle>{t('task.workflowSection.title')}</DialogTitle>
+          <DialogDescription>{t('task.workflowSection.description')}</DialogDescription>
         </DialogHeader>
 
         {isLoading ? (
@@ -130,7 +133,7 @@ export function WorkflowSection({ task, open, onOpenChange }: WorkflowSectionPro
             {/* Active Runs */}
             {activeRuns.length > 0 && (
               <div className="space-y-3">
-                <h3 className="text-sm font-medium">Active Runs</h3>
+                <h3 className="text-sm font-medium">{t('task.workflowSection.activeRuns')}</h3>
                 {activeRuns.map((run) => (
                   <div
                     key={run.id}
@@ -150,7 +153,7 @@ export function WorkflowSection({ task, open, onOpenChange }: WorkflowSectionPro
                       </div>
                       {run.currentStep && (
                         <p className="text-sm text-muted-foreground mt-1">
-                          Current: {run.currentStep}
+                          {t('task.workflowSection.current', { step: run.currentStep })}
                         </p>
                       )}
                     </div>
@@ -161,10 +164,12 @@ export function WorkflowSection({ task, open, onOpenChange }: WorkflowSectionPro
 
             {/* Available Workflows */}
             <div className="space-y-3">
-              <h3 className="text-sm font-medium">Available Workflows</h3>
+              <h3 className="text-sm font-medium">
+                {t('task.workflowSection.availableWorkflows')}
+              </h3>
               {workflows.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-6">
-                  No workflows available
+                  {t('task.workflowSection.noWorkflowsAvailable')}
                 </p>
               ) : (
                 workflows.map((workflow) => (
@@ -182,8 +187,14 @@ export function WorkflowSection({ task, open, onOpenChange }: WorkflowSectionPro
                         </div>
                         <p className="text-sm text-muted-foreground mb-2">{workflow.description}</p>
                         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                          <span>{workflow.agents.length} agents</span>
-                          <span>{workflow.steps.length} steps</span>
+                          <span>
+                            {t('task.workflowSection.agentsCount', {
+                              count: workflow.agents.length,
+                            })}
+                          </span>
+                          <span>
+                            {t('task.workflowSection.stepsCount', { count: workflow.steps.length })}
+                          </span>
                         </div>
                       </div>
                       <Button
@@ -196,7 +207,7 @@ export function WorkflowSection({ task, open, onOpenChange }: WorkflowSectionPro
                         ) : (
                           <Play className="h-3 w-3 mr-1" />
                         )}
-                        Start
+                        {t('task.workflowSection.start')}
                       </Button>
                     </div>
                   </div>

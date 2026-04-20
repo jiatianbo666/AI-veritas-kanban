@@ -38,6 +38,7 @@ import {
   type VariableContext,
 } from '@/lib/template-variables';
 import { getCategoryIcon } from '@/lib/template-categories';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface ApplyTemplateDialogProps {
   task: Task;
@@ -66,6 +67,7 @@ export function ApplyTemplateDialog({
   onOpenChange,
   onApplied,
 }: ApplyTemplateDialogProps) {
+  const { t } = useI18n();
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [customVars, setCustomVars] = useState<Record<string, string>>({});
@@ -108,7 +110,7 @@ export function ApplyTemplateDialog({
       const willChange = forceOverwrite || !task.title;
       fields.push({
         field: 'title',
-        label: 'Title',
+        label: t('task.applyTemplate.fields.title'),
         before: task.title,
         after: interpolatedTitle,
         willChange,
@@ -124,7 +126,7 @@ export function ApplyTemplateDialog({
       const willChange = forceOverwrite || !task.description;
       fields.push({
         field: 'description',
-        label: 'Description',
+        label: t('task.applyTemplate.fields.description'),
         before: task.description,
         after: interpolatedDescription,
         willChange,
@@ -136,7 +138,7 @@ export function ApplyTemplateDialog({
       const willChange = forceOverwrite || !task.type;
       fields.push({
         field: 'type',
-        label: 'Type',
+        label: t('task.applyTemplate.fields.type'),
         before: task.type,
         after: template.taskDefaults.type,
         willChange,
@@ -148,7 +150,7 @@ export function ApplyTemplateDialog({
       const willChange = forceOverwrite || !task.priority;
       fields.push({
         field: 'priority',
-        label: 'Priority',
+        label: t('task.applyTemplate.fields.priority'),
         before: task.priority,
         after: template.taskDefaults.priority,
         willChange,
@@ -160,7 +162,7 @@ export function ApplyTemplateDialog({
       const willChange = forceOverwrite || !task.project;
       fields.push({
         field: 'project',
-        label: 'Project',
+        label: t('task.applyTemplate.fields.project'),
         before: task.project,
         after: template.taskDefaults.project,
         willChange,
@@ -291,7 +293,7 @@ export function ApplyTemplateDialog({
           <div className="flex items-center justify-between">
             <DialogTitle className="flex items-center gap-2">
               <FileCode className="h-5 w-5" />
-              Apply Template to Task
+              {t('task.applyTemplate.title')}
             </DialogTitle>
             <Button
               variant="ghost"
@@ -308,49 +310,42 @@ export function ApplyTemplateDialog({
               <div className="flex items-start gap-2">
                 <AlertCircle className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
                 <div className="space-y-2">
-                  <p className="font-medium text-sm">Apply Template Guide</p>
+                  <p className="font-medium text-sm">{t('task.applyTemplate.guideTitle')}</p>
 
                   <div className="text-xs text-muted-foreground space-y-1.5">
                     <div>
-                      <strong className="text-foreground">Safe by Default:</strong>
-                      <p className="mt-0.5">
-                        Templates only fill in empty fields — your existing task data is never
-                        overwritten unless you choose to.
-                      </p>
+                      <strong className="text-foreground">
+                        {t('task.applyTemplate.safeByDefault')}:
+                      </strong>
+                      <p className="mt-0.5">{t('task.applyTemplate.safeByDefaultDescription')}</p>
                     </div>
 
                     <div>
-                      <strong className="text-foreground">Force Overwrite:</strong>
-                      <p className="mt-0.5">
-                        Toggle this on to replace existing values with template values. The changes
-                        preview shows exactly what will be modified before you apply.
-                      </p>
+                      <strong className="text-foreground">
+                        {t('task.applyTemplate.forceOverwrite')}:
+                      </strong>
+                      <p className="mt-0.5">{t('task.applyTemplate.forceOverwriteDescription')}</p>
                     </div>
 
                     <div>
-                      <strong className="text-foreground">Subtasks:</strong>
-                      <p className="mt-0.5">
-                        Template subtasks are <em>added</em> to your existing subtasks, never
-                        replaced. You'll see a count of how many will be appended.
-                      </p>
+                      <strong className="text-foreground">
+                        {t('task.applyTemplate.subtasks')}:
+                      </strong>
+                      <p className="mt-0.5">{t('task.applyTemplate.subtasksDescription')}</p>
                     </div>
 
                     <div>
-                      <strong className="text-foreground">Variables:</strong>
-                      <p className="mt-0.5">
-                        Templates with{' '}
-                        <code className="px-1 py-0.5 rounded bg-muted">{'{{date}}'}</code> or{' '}
-                        <code className="px-1 py-0.5 rounded bg-muted">{'{{custom:name}}'}</code>{' '}
-                        will prompt you for values before applying.
-                      </p>
+                      <strong className="text-foreground">
+                        {t('task.applyTemplate.variables')}:
+                      </strong>
+                      <p className="mt-0.5">{t('task.applyTemplate.variablesDescription')}</p>
                     </div>
 
                     <div>
-                      <strong className="text-foreground">Changes Preview:</strong>
-                      <p className="mt-0.5">
-                        A before/after diff appears below showing exactly what will change. Green
-                        lines are additions, red lines are removals.
-                      </p>
+                      <strong className="text-foreground">
+                        {t('task.applyTemplate.changesPreview')}:
+                      </strong>
+                      <p className="mt-0.5">{t('task.applyTemplate.changesPreviewDescription')}</p>
                     </div>
                   </div>
                 </div>
@@ -363,12 +358,12 @@ export function ApplyTemplateDialog({
           {/* Template selector */}
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <Label className="text-sm">Select Template</Label>
+              <Label className="text-sm">{t('task.applyTemplate.selectTemplate')}</Label>
             </div>
             <Tabs value={categoryFilter} onValueChange={setCategoryFilter}>
               <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="all" className="text-xs">
-                  All
+                  {t('task.createDialog.all')}
                 </TabsTrigger>
                 <TabsTrigger value="bug" className="text-xs">
                   🐛
@@ -392,10 +387,10 @@ export function ApplyTemplateDialog({
               }}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Choose a template..." />
+                <SelectValue placeholder={t('task.applyTemplate.chooseTemplate')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">No template selected</SelectItem>
+                <SelectItem value="none">{t('task.applyTemplate.noTemplateSelected')}</SelectItem>
                 {filteredTemplates
                   .filter((t) => !t.blueprint) // Exclude blueprint templates
                   .map((template) => (
@@ -416,7 +411,9 @@ export function ApplyTemplateDialog({
             <div className="grid gap-3 border rounded-md p-3 bg-muted/30">
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 text-blue-500" />
-                <Label className="text-sm font-medium">Template Variables</Label>
+                <Label className="text-sm font-medium">
+                  {t('task.applyTemplate.templateVariables')}
+                </Label>
               </div>
               {requiredCustomVars.map((varName) => (
                 <div key={varName} className="grid gap-1.5">
@@ -429,7 +426,7 @@ export function ApplyTemplateDialog({
                     onChange={(e) =>
                       setCustomVars((prev) => ({ ...prev, [varName]: e.target.value }))
                     }
-                    placeholder={`Enter ${varName}...`}
+                    placeholder={t('task.applyTemplate.enterVariable', { name: varName })}
                     className="h-8"
                   />
                 </div>
@@ -441,9 +438,11 @@ export function ApplyTemplateDialog({
           {template && (
             <div className="flex items-center justify-between border rounded-md p-3 bg-muted/30">
               <div className="space-y-0.5">
-                <Label className="text-sm font-medium">Force Overwrite</Label>
+                <Label className="text-sm font-medium">
+                  {t('task.applyTemplate.forceOverwrite')}
+                </Label>
                 <p className="text-xs text-muted-foreground">
-                  Replace existing values with template values
+                  {t('task.applyTemplate.forceOverwriteHint')}
                 </p>
               </div>
               <Switch checked={forceOverwrite} onCheckedChange={setForceOverwrite} />
@@ -455,7 +454,9 @@ export function ApplyTemplateDialog({
             <div className="border rounded-md p-3 bg-muted/30 space-y-3">
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 text-blue-500" />
-                <Label className="text-sm font-medium">Changes Preview</Label>
+                <Label className="text-sm font-medium">
+                  {t('task.applyTemplate.changesPreview')}
+                </Label>
               </div>
 
               {mergePreview.fields.map((field) => (
@@ -466,7 +467,7 @@ export function ApplyTemplateDialog({
                   <div className="flex items-start gap-2 mt-1">
                     <Minus className="h-3 w-3 text-red-500 mt-0.5 flex-shrink-0" />
                     <span className="text-red-500/80 line-through flex-1">
-                      {field.before || '(empty)'}
+                      {field.before || t('task.applyTemplate.empty')}
                     </span>
                   </div>
                   <div className="flex items-start gap-2">
@@ -479,13 +480,15 @@ export function ApplyTemplateDialog({
               {mergePreview.subtasksAdded > 0 && (
                 <div className="text-sm border-l-2 border-primary/50 pl-3 py-1">
                   <div className="font-medium text-xs text-muted-foreground uppercase">
-                    Subtasks
+                    {t('task.applyTemplate.subtasks')}
                   </div>
                   <div className="flex items-center gap-2 mt-1">
                     <Plus className="h-3 w-3 text-blue-500" />
                     <span className="text-sm">
-                      Will add {mergePreview.subtasksAdded} subtasks to existing{' '}
-                      {mergePreview.existingSubtasks}
+                      {t('task.applyTemplate.subtasksWillAdd', {
+                        count: mergePreview.subtasksAdded,
+                        existing: mergePreview.existingSubtasks,
+                      })}
                     </span>
                   </div>
                 </div>
@@ -495,17 +498,19 @@ export function ApplyTemplateDialog({
 
           {!template && (
             <div className="text-center text-sm text-muted-foreground py-8">
-              Select a template to see what will change
+              {t('task.applyTemplate.selectToPreview')}
             </div>
           )}
         </div>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="button" onClick={handleApply} disabled={!template || updateTask.isPending}>
-            {updateTask.isPending ? 'Applying...' : 'Apply Template'}
+            {updateTask.isPending
+              ? t('task.applyTemplate.applying')
+              : t('task.applyTemplate.applyTemplate')}
           </Button>
         </DialogFooter>
       </DialogContent>

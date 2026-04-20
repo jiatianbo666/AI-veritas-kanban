@@ -9,12 +9,14 @@ import { useMemo } from 'react';
 import { useMetrics } from '@/hooks/useMetrics';
 import { Activity, CheckCircle2, XCircle, Timer } from 'lucide-react';
 import { formatDuration, type MetricsPeriod } from '@/hooks/useMetrics';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface SessionMetricsProps {
   period: MetricsPeriod;
 }
 
 export function SessionMetrics({ period }: SessionMetricsProps) {
+  const { t } = useI18n();
   const { data: metrics } = useMetrics(period);
 
   const stats = useMemo(() => {
@@ -32,7 +34,7 @@ export function SessionMetrics({ period }: SessionMetricsProps) {
     // Estimate from available metrics
     const total = metrics.tasks.total || 0;
     const successful = metrics.tasks.completed || 0;
-    const failed = Math.floor((total * 0.05)); // Estimate 5% failure rate
+    const failed = Math.floor(total * 0.05); // Estimate 5% failure rate
     const abandoned = Math.max(0, total - successful - failed);
     const avgDuration = metrics.duration?.avgMs || 0;
     const successRate = total > 0 ? (successful / total) * 100 : 0;
@@ -51,19 +53,29 @@ export function SessionMetrics({ period }: SessionMetricsProps) {
     <div className="rounded-lg border bg-card p-4">
       <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
         <Activity className="w-4 h-4 text-muted-foreground" />
-        Sessions
+        {t('dashboard.sessionMetrics.title')}
       </h3>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
           <div className="text-2xl font-bold">{stats.total}</div>
-          <div className="text-[10px] text-muted-foreground">Total Runs</div>
+          <div className="text-[10px] text-muted-foreground">
+            {t('dashboard.sessionMetrics.totalRuns')}
+          </div>
         </div>
         <div>
-          <div className="text-2xl font-bold" style={{ color: stats.successRate > 80 ? '#22c55e' : stats.successRate > 50 ? '#f59e0b' : '#ef4444' }}>
+          <div
+            className="text-2xl font-bold"
+            style={{
+              color:
+                stats.successRate > 80 ? '#22c55e' : stats.successRate > 50 ? '#f59e0b' : '#ef4444',
+            }}
+          >
             {Math.round(stats.successRate)}%
           </div>
-          <div className="text-[10px] text-muted-foreground">Success Rate</div>
+          <div className="text-[10px] text-muted-foreground">
+            {t('dashboard.sessionMetrics.successRate')}
+          </div>
         </div>
       </div>
 
@@ -71,21 +83,21 @@ export function SessionMetrics({ period }: SessionMetricsProps) {
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-muted-foreground">
             <CheckCircle2 className="w-3 h-3 text-green-500" />
-            Completed
+            {t('dashboard.sessionMetrics.completed')}
           </span>
           <span className="font-medium">{stats.successful}</span>
         </div>
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-muted-foreground">
             <XCircle className="w-3 h-3 text-red-500" />
-            Failed
+            {t('dashboard.sessionMetrics.failed')}
           </span>
           <span className="font-medium">{stats.failed}</span>
         </div>
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-muted-foreground">
             <XCircle className="w-3 h-3 text-gray-400" />
-            Abandoned
+            {t('dashboard.sessionMetrics.abandoned')}
           </span>
           <span className="font-medium">{stats.abandoned}</span>
         </div>
@@ -93,7 +105,7 @@ export function SessionMetrics({ period }: SessionMetricsProps) {
           <div className="flex items-center justify-between pt-1 border-t">
             <span className="flex items-center gap-1.5 text-muted-foreground">
               <Timer className="w-3 h-3" />
-              Avg Duration
+              {t('dashboard.sessionMetrics.avgDuration')}
             </span>
             <span className="font-medium">{formatDuration(stats.avgDuration)}</span>
           </div>

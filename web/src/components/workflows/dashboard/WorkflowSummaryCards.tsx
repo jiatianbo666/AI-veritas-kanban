@@ -7,6 +7,7 @@ import { BarChart3, Activity, CheckCircle2, XCircle, TrendingUp, Clock } from 'l
 import { cn } from '@/lib/utils';
 import type { WorkflowStats, WorkflowPeriod } from '@/hooks/useWorkflowStats';
 import { formatDuration } from '@/hooks/useMetrics';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface WorkflowSummaryCardsProps {
   stats: WorkflowStats;
@@ -17,37 +18,44 @@ export const WorkflowSummaryCards = memo(function WorkflowSummaryCards({
   stats,
   period,
 }: WorkflowSummaryCardsProps) {
+  const { t } = useI18n();
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <SummaryCard
-        title="Total Workflows"
+        title={t('workflows.totalWorkflows')}
         value={stats.totalWorkflows}
         icon={BarChart3}
         color="blue"
       />
-      <SummaryCard title="Active Runs" value={stats.activeRuns} icon={Activity} color="blue" />
       <SummaryCard
-        title="Completed"
+        title={t('workflows.activeRunsTitle')}
+        value={stats.activeRuns}
+        icon={Activity}
+        color="blue"
+      />
+      <SummaryCard
+        title={t('workflows.completed')}
         value={stats.completedRuns}
         subtitle={`(${period})`}
         icon={CheckCircle2}
         color="green"
       />
       <SummaryCard
-        title="Failed"
+        title={t('workflows.failed')}
         value={stats.failedRuns}
         subtitle={`(${period})`}
         icon={XCircle}
         color="red"
       />
       <SummaryCard
-        title="Success Rate"
+        title={t('workflows.successRate')}
         value={`${(stats.successRate * 100).toFixed(1)}%`}
         icon={TrendingUp}
         color={stats.successRate >= 0.8 ? 'green' : stats.successRate >= 0.5 ? 'yellow' : 'red'}
       />
       <SummaryCard
-        title="Avg Duration"
+        title={t('workflows.avgDuration')}
         value={formatDuration(stats.avgDuration)}
         icon={Clock}
         color="blue"

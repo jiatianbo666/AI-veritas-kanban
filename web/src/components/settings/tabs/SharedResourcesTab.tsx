@@ -2,6 +2,7 @@ import { useFeatureSettings, useDebouncedFeatureUpdate } from '@/hooks/useFeatur
 import { DEFAULT_FEATURE_SETTINGS } from '@veritas-kanban/shared';
 import { ToggleRow, SectionHeader, SaveIndicator, SettingRow } from '../shared';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useI18n } from '@/contexts/I18nContext';
 
 const TYPE_OPTIONS: Array<{
   key: 'prompt' | 'guideline' | 'skill' | 'config' | 'template';
@@ -17,6 +18,7 @@ const TYPE_OPTIONS: Array<{
 export function SharedResourcesTab() {
   const { settings } = useFeatureSettings();
   const { debouncedUpdate, isPending } = useDebouncedFeatureUpdate();
+  const { t } = useI18n();
 
   const sharedResources = settings?.sharedResources ?? DEFAULT_FEATURE_SETTINGS.sharedResources;
 
@@ -43,24 +45,24 @@ export function SharedResourcesTab() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <SectionHeader title="Shared Resources" onReset={resetSharedResources} />
+        <SectionHeader title={t('settings.sharedResources.title')} onReset={resetSharedResources} />
         <SaveIndicator isPending={isPending} />
       </div>
       <p className="text-sm text-muted-foreground -mt-2">
-        Define reusable prompts, guidelines, skills, and templates across projects.
+        {t('settings.sharedResources.description')}
       </p>
 
       <div className="divide-y">
         <ToggleRow
-          label="Enable Shared Resources"
-          description="Allow shared resources to be mounted across projects"
+          label={t('settings.sharedResources.enable')}
+          description={t('settings.sharedResources.enableDescription')}
           checked={sharedResources.enabled}
           onCheckedChange={(v) => updateSharedResources({ enabled: v })}
         />
         {sharedResources.enabled && (
           <SettingRow
-            label="Max Resources"
-            description="Global limit for shared resources (1-1000)"
+            label={t('settings.sharedResources.maxResources')}
+            description={t('settings.sharedResources.maxResourcesDescription')}
           >
             <div className="flex items-center gap-3 min-w-[200px]">
               <input
@@ -82,7 +84,7 @@ export function SharedResourcesTab() {
       {sharedResources.enabled && (
         <div className="space-y-3">
           <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Allowed Types
+            {t('settings.sharedResources.allowedTypes')}
           </h4>
           <div className="space-y-2">
             {TYPE_OPTIONS.map((option) => (
@@ -91,7 +93,7 @@ export function SharedResourcesTab() {
                   checked={allowedTypes.includes(option.key)}
                   onCheckedChange={() => toggleAllowedType(option.key)}
                 />
-                <span>{option.label}</span>
+                <span>{t(`settings.sharedResources.types.${option.key}`)}</span>
               </label>
             ))}
           </div>

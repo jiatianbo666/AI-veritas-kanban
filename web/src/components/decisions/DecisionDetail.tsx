@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useDecision, useUpdateDecisionAssumption } from '@/hooks/useDecisions';
 import { useToast } from '@/hooks/useToast';
+import { useI18n } from '@/contexts/I18nContext';
 import { cn } from '@/lib/utils';
 
 interface DecisionDetailProps {
@@ -19,6 +20,7 @@ const assumptionTone = {
 } as const;
 
 export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
+  const { t, locale } = useI18n();
   const { data, isLoading } = useDecision(decisionId);
   const updateAssumption = useUpdateDecisionAssumption();
   const { toast } = useToast();
@@ -35,13 +37,15 @@ export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
         },
       });
       toast({
-        title: 'Assumption updated',
-        description: `Marked as ${status}.`,
+        title: t('decisions.assumptionUpdated'),
+        description: t('decisions.markedAs', {
+          status: t(`decisions.statuses.${status}`),
+        }),
       });
     } catch (error) {
       toast({
-        title: 'Failed to update assumption',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('decisions.failedToUpdateAssumption'),
+        description: error instanceof Error ? error.message : t('common.unknownError'),
         variant: 'destructive',
       });
     }
@@ -50,7 +54,7 @@ export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
   if (isLoading) {
     return (
       <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
-        Loading decision details...
+        {t('decisions.loading')}
       </div>
     );
   }
@@ -58,7 +62,7 @@ export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
   if (!data) {
     return (
       <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
-        Decision not found.
+        {t('decisions.decisionNotFound')}
       </div>
     );
   }
@@ -68,7 +72,7 @@ export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={onBack}>
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Decisions
+          {t('decisions.backToDecisions')}
         </Button>
         <div className="flex items-center gap-2">
           <Badge variant="secondary">{data.decision.agentId}</Badge>
@@ -80,7 +84,7 @@ export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
         <section className="rounded-lg border bg-card p-5">
           <div className="mb-4 flex items-center gap-2">
             <GitBranch className="h-4 w-4 text-muted-foreground" />
-            <h2 className="text-lg font-semibold">Decision Chain</h2>
+            <h2 className="text-lg font-semibold">{t('decisions.decisionChain')}</h2>
           </div>
           <div className="space-y-3">
             {data.chain.map((item, index) => (
@@ -97,13 +101,13 @@ export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{item.outputAction}</span>
-                    {item.id === data.decision.id && <Badge>Selected</Badge>}
+                    {item.id === data.decision.id && <Badge>{t('decisions.selected')}</Badge>}
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground">{item.inputContext}</p>
                   <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                    <span>Confidence {item.confidenceLevel}%</span>
-                    <span>Risk {item.riskScore}</span>
-                    <span>{new Date(item.timestamp).toLocaleString()}</span>
+                    <span>{t('decisions.confidenceValue', { value: item.confidenceLevel })}</span>
+                    <span>{t('decisions.riskValue', { value: item.riskScore })}</span>
+                    <span>{new Date(item.timestamp).toLocaleString(locale)}</span>
                   </div>
                 </div>
               </div>
@@ -112,17 +116,17 @@ export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
         </section>
 
         <section className="rounded-lg border bg-card p-5">
-          <h2 className="text-lg font-semibold">Assumptions</h2>
+          <h2 className="text-lg font-semibold">{t('decisions.assumptions')}</h2>
           <div className="mt-4 space-y-4">
             {data.decision.assumptions.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No assumptions recorded.</p>
+              <p className="text-sm text-muted-foreground">{t('decisions.noAssumptions')}</p>
             ) : (
               data.decision.assumptions.map((assumption, index) => (
                 <div key={`${assumption.text}-${index}`} className="rounded-md border p-4">
                   <div className="flex items-start justify-between gap-3">
                     <p className="text-sm leading-6">{assumption.text}</p>
                     <Badge className={cn('shrink-0', assumptionTone[assumption.status])}>
-                      {assumption.status}
+                      {t(`decisions.statuses.${assumption.status}`)}
                     </Badge>
                   </div>
                   {assumption.note && (
@@ -133,7 +137,7 @@ export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
                     onChange={(event) =>
                       setNotes((current) => ({ ...current, [index]: event.target.value }))
                     }
-                    placeholder="Validation note"
+                    placeholder={t('decisions.validationNote')}
                     className="mt-3 min-h-20"
                   />
                   <div className="mt-3 flex gap-2">
@@ -144,7 +148,7 @@ export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
                       disabled={updateAssumption.isPending}
                     >
                       <CheckCircle2 className="mr-2 h-4 w-4" />
-                      Validate
+                      {t('decisions.validate')}
                     </Button>
                     <Button
                       size="sm"
@@ -153,7 +157,7 @@ export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
                       disabled={updateAssumption.isPending}
                     >
                       <AlertTriangle className="mr-2 h-4 w-4" />
-                      Invalidate
+                      {t('decisions.invalidate')}
                     </Button>
                   </div>
                 </div>
@@ -164,7 +168,7 @@ export function DecisionDetail({ decisionId, onBack }: DecisionDetailProps) {
           <div className="mt-6 rounded-md border border-dashed p-4">
             <div className="flex items-center gap-2 text-sm font-medium">
               <MinusCircle className="h-4 w-4 text-muted-foreground" />
-              Current Outcome
+              {t('decisions.currentOutcome')}
             </div>
             <p className="mt-2 text-sm text-muted-foreground">{data.decision.outputAction}</p>
           </div>

@@ -31,12 +31,14 @@ import { ArrowLeft, ArrowUp, Search, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import type { Task } from '@veritas-kanban/shared';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface BacklogPageProps {
   onBack: () => void;
 }
 
 export function BacklogPage({ onBack }: BacklogPageProps) {
+  const { t } = useI18n();
   const [search, setSearch] = useState('');
   const [projectFilter, setProjectFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -90,13 +92,14 @@ export function BacklogPage({ onBack }: BacklogPageProps) {
     try {
       await promoteTask.mutateAsync(taskId);
       toast({
-        title: 'Task promoted',
-        description: 'Task moved to active board',
+        title: t('backlog.taskPromoted'),
+        description: t('backlog.taskPromotedDescription'),
       });
     } catch (error) {
       toast({
-        title: '❌ Failed to promote task',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('backlog.promoteFailed'),
+        description:
+          error instanceof Error ? error.message : t('task.workflowSection.unknownError'),
       });
     }
   };
@@ -108,32 +111,42 @@ export function BacklogPage({ onBack }: BacklogPageProps) {
       const result = await bulkPromote.mutateAsync(Array.from(selectedIds));
       setSelectedIds(new Set());
       toast({
-        title: 'Tasks promoted',
-        description: `${result.promoted.length} task(s) moved to active board${result.failed.length > 0 ? `, ${result.failed.length} failed` : ''}`,
+        title: t('backlog.tasksPromoted'),
+        description:
+          result.failed.length > 0
+            ? t('backlog.tasksPromotedDescriptionWithFailures', {
+                promoted: result.promoted.length,
+                failed: result.failed.length,
+              })
+            : t('backlog.tasksPromotedDescription', {
+                promoted: result.promoted.length,
+              }),
       });
     } catch (error) {
       toast({
-        title: '❌ Failed to promote tasks',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('backlog.promoteFailed'),
+        description:
+          error instanceof Error ? error.message : t('task.workflowSection.unknownError'),
       });
     }
   };
 
   const handleDelete = async (taskId: string) => {
-    if (!confirm('Are you sure you want to delete this task from the backlog?')) {
+    if (!confirm(t('backlog.deleteConfirm'))) {
       return;
     }
 
     try {
       await deleteTask.mutateAsync(taskId);
       toast({
-        title: 'Task deleted',
-        description: 'Task removed from backlog',
+        title: t('backlog.taskDeleted'),
+        description: t('backlog.taskDeletedDescription'),
       });
     } catch (error) {
       toast({
-        title: '❌ Failed to delete task',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('backlog.deleteFailed'),
+        description:
+          error instanceof Error ? error.message : t('task.workflowSection.unknownError'),
       });
     }
   };
@@ -151,19 +164,23 @@ export function BacklogPage({ onBack }: BacklogPageProps) {
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Board
+            {t('backlog.backToBoard')}
           </Button>
-          <h1 className="text-2xl font-bold">Backlog</h1>
-          <Badge variant="secondary">{filteredTasks.length} tasks</Badge>
+          <h1 className="text-2xl font-bold">{t('backlog.title')}</h1>
+          <Badge variant="secondary">
+            {t('backlog.tasksCount', { count: filteredTasks.length })}
+          </Badge>
         </div>
 
         {/* Bulk Actions */}
         {selectedIds.size > 0 && (
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">{selectedIds.size} selected</span>
+            <span className="text-sm text-muted-foreground">
+              {t('backlog.selectedCount', { count: selectedIds.size })}
+            </span>
             <Button size="sm" onClick={handleBulkPromote} disabled={bulkPromote.isPending}>
               <ArrowUp className="h-4 w-4 mr-2" />
-              Promote to Board
+              {t('backlog.promoteToBoard')}
             </Button>
           </div>
         )}
@@ -174,7 +191,7 @@ export function BacklogPage({ onBack }: BacklogPageProps) {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search tasks..."
+            placeholder={t('backlog.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10"
@@ -183,10 +200,10 @@ export function BacklogPage({ onBack }: BacklogPageProps) {
 
         <Select value={projectFilter} onValueChange={setProjectFilter}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="All Projects" />
+            <SelectValue placeholder={t('backlog.allProjects')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Projects</SelectItem>
+            <SelectItem value="all">{t('backlog.allProjects')}</SelectItem>
             {projects.map((project) => (
               <SelectItem key={project.id} value={project.id}>
                 {project.label}
@@ -197,10 +214,10 @@ export function BacklogPage({ onBack }: BacklogPageProps) {
 
         <Select value={typeFilter} onValueChange={setTypeFilter}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="All Types" />
+            <SelectValue placeholder={t('backlog.allTypes')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
+            <SelectItem value="all">{t('backlog.allTypes')}</SelectItem>
             {taskTypes.map((type) => (
               <SelectItem key={type.id} value={type.id}>
                 {type.label}
@@ -217,7 +234,7 @@ export function BacklogPage({ onBack }: BacklogPageProps) {
               id="select-all"
             />
             <label htmlFor="select-all" className="text-sm cursor-pointer whitespace-nowrap">
-              Select all
+              {t('backlog.selectAll')}
             </label>
           </div>
         )}
@@ -225,12 +242,12 @@ export function BacklogPage({ onBack }: BacklogPageProps) {
 
       {/* Task List */}
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading backlog tasks...</div>
+        <div className="text-center py-12 text-muted-foreground">{t('backlog.loading')}</div>
       ) : filteredTasks.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
           {search || projectFilter !== 'all' || typeFilter !== 'all'
-            ? 'No tasks match your filters'
-            : 'No tasks in backlog'}
+            ? t('backlog.noTasksMatch')
+            : t('backlog.noTasksInBacklog')}
         </div>
       ) : (
         <div className="space-y-3">
@@ -245,6 +262,7 @@ export function BacklogPage({ onBack }: BacklogPageProps) {
               onDelete={() => handleDelete(task.id)}
               onClick={() => setExpandedTaskId(expandedTaskId === task.id ? null : task.id)}
               priorityColors={priorityColors}
+              t={t}
             />
           ))}
         </div>
@@ -262,6 +280,7 @@ interface BacklogTaskCardProps {
   onDelete: () => void;
   onClick: () => void;
   priorityColors: Record<string, string>;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }
 
 function BacklogTaskCard({
@@ -273,6 +292,7 @@ function BacklogTaskCard({
   onDelete,
   onClick,
   priorityColors,
+  t,
 }: BacklogTaskCardProps) {
   return (
     <div
@@ -322,7 +342,7 @@ function BacklogTaskCard({
                 }}
               >
                 <ArrowUp className="h-3 w-3 mr-1" />
-                Promote
+                {t('backlog.promote')}
               </Button>
               <Button
                 size="sm"
@@ -352,12 +372,15 @@ function BacklogTaskCard({
             )}
             {task.sprint && (
               <Badge variant="secondary" className="text-xs">
-                Sprint: {task.sprint}
+                {t('backlog.sprint', { value: task.sprint })}
               </Badge>
             )}
             {task.subtasks && task.subtasks.length > 0 && (
               <Badge variant="secondary" className="text-xs">
-                {task.subtasks.filter((st) => st.completed).length}/{task.subtasks.length} subtasks
+                {t('backlog.subtasksProgress', {
+                  completed: task.subtasks.filter((st) => st.completed).length,
+                  total: task.subtasks.length,
+                })}
               </Badge>
             )}
           </div>
@@ -367,7 +390,7 @@ function BacklogTaskCard({
             <div className="mt-4 pt-4 border-t space-y-3">
               {task.description && (
                 <div>
-                  <h4 className="text-sm font-medium mb-1">Description</h4>
+                  <h4 className="text-sm font-medium mb-1">{t('backlog.description')}</h4>
                   <p className="text-sm text-muted-foreground whitespace-pre-wrap">
                     {task.description}
                   </p>
@@ -375,11 +398,11 @@ function BacklogTaskCard({
               )}
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-muted-foreground">Created:</span>{' '}
+                  <span className="text-muted-foreground">{t('backlog.created')}</span>{' '}
                   {new Date(task.created).toLocaleDateString()}
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Updated:</span>{' '}
+                  <span className="text-muted-foreground">{t('backlog.updated')}</span>{' '}
                   {new Date(task.updated).toLocaleDateString()}
                 </div>
                 {task.agent && (
@@ -390,7 +413,9 @@ function BacklogTaskCard({
               </div>
               {task.comments && task.comments.length > 0 && (
                 <div>
-                  <h4 className="text-sm font-medium mb-1">Comments ({task.comments.length})</h4>
+                  <h4 className="text-sm font-medium mb-1">
+                    {t('backlog.comments', { count: task.comments.length })}
+                  </h4>
                   {task.comments.slice(-3).map((comment, i) => (
                     <div key={i} className="text-sm text-muted-foreground mt-1 pl-2 border-l-2">
                       {typeof comment === 'string' ? comment : comment.text}

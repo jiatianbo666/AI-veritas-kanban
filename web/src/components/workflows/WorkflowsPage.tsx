@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/useToast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WorkflowRunList } from './WorkflowRunList';
 import { WorkflowDashboard } from './WorkflowDashboard';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface WorkflowsPageProps {
   onBack: () => void;
@@ -40,18 +41,19 @@ export function WorkflowsPage({ onBack }: WorkflowsPageProps) {
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<string | null>(null);
   const [showDashboard, setShowDashboard] = useState(false);
   const { toast } = useToast();
+  const { t } = useI18n();
 
   // Fetch workflows on mount
   useEffect(() => {
     const fetchWorkflows = async () => {
       try {
         const response = await fetch(`${API_BASE}/workflows`);
-        if (!response.ok) throw new Error('Failed to fetch workflows');
+        if (!response.ok) throw new Error(t('workflows.failedToLoad'));
         const json = await response.json();
         setWorkflows(json.data ?? json);
       } catch (error) {
         toast({
-          title: '❌ Failed to load workflows',
+          title: t('workflows.failedToLoad'),
           description: error instanceof Error ? error.message : 'Unknown error',
         });
       } finally {
@@ -59,7 +61,7 @@ export function WorkflowsPage({ onBack }: WorkflowsPageProps) {
       }
     };
     fetchWorkflows();
-  }, [toast]);
+  }, [t, toast]);
 
   // Filter workflows
   const filteredWorkflows = useMemo(() => {
@@ -80,19 +82,19 @@ export function WorkflowsPage({ onBack }: WorkflowsPageProps) {
         body: JSON.stringify({}),
       });
 
-      if (!response.ok) throw new Error('Failed to start workflow run');
+      if (!response.ok) throw new Error(t('workflows.failedToStart'));
 
       const run = await response.json();
       toast({
-        title: 'Workflow run started',
-        description: `Run ID: ${run.id}`,
+        title: t('workflows.runStarted'),
+        description: t('workflows.runId', { id: run.id }),
       });
 
       // Open the run view
       setSelectedWorkflowId(workflowId);
     } catch (error) {
       toast({
-        title: '❌ Failed to start workflow run',
+        title: t('workflows.failedToStart'),
         description: error instanceof Error ? error.message : 'Unknown error',
       });
     }
@@ -115,15 +117,17 @@ export function WorkflowsPage({ onBack }: WorkflowsPageProps) {
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Board
+            {t('common.backToBoard')}
           </Button>
-          <h1 className="text-2xl font-bold">Workflows</h1>
-          <Badge variant="secondary">{filteredWorkflows.length} workflows</Badge>
+          <h1 className="text-2xl font-bold">{t('workflows.pageTitle')}</h1>
+          <Badge variant="secondary">
+            {t('workflows.workflowsCount', { count: filteredWorkflows.length })}
+          </Badge>
         </div>
 
         <Button onClick={() => setShowDashboard(true)}>
           <BarChart3 className="h-4 w-4 mr-2" />
-          Dashboard
+          {t('workflows.dashboard')}
         </Button>
       </div>
 
@@ -131,7 +135,7 @@ export function WorkflowsPage({ onBack }: WorkflowsPageProps) {
       <div className="relative flex-1 max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search workflows..."
+          placeholder={t('workflows.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="pl-10"
@@ -147,7 +151,7 @@ export function WorkflowsPage({ onBack }: WorkflowsPageProps) {
         </div>
       ) : filteredWorkflows.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
-          {search ? 'No workflows match your search' : 'No workflows available'}
+          {search ? t('workflows.noWorkflowsMatch') : t('workflows.noWorkflowsAvailable')}
         </div>
       ) : (
         <div className="space-y-4">
@@ -172,6 +176,8 @@ interface WorkflowCardProps {
 }
 
 function WorkflowCard({ workflow, onStartRun, onViewRuns }: WorkflowCardProps) {
+  const { t } = useI18n();
+
   return (
     <div className="p-6 rounded-lg border bg-card hover:bg-accent/50 transition-colors">
       <div className="flex items-start justify-between gap-4">
@@ -183,7 +189,7 @@ function WorkflowCard({ workflow, onStartRun, onViewRuns }: WorkflowCardProps) {
             </Badge>
             {workflow.activeRunCount !== undefined && workflow.activeRunCount > 0 && (
               <Badge variant="secondary" className="text-xs">
-                {workflow.activeRunCount} active run{workflow.activeRunCount !== 1 ? 's' : ''}
+                {t('workflows.activeRunsCount', { count: workflow.activeRunCount })}
               </Badge>
             )}
           </div>
@@ -195,11 +201,11 @@ function WorkflowCard({ workflow, onStartRun, onViewRuns }: WorkflowCardProps) {
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <div className="flex items-center gap-1">
               <Users className="h-4 w-4" />
-              <span>{workflow.agents?.length ?? 0} agents</span>
+              <span>{t('workflows.agentsCount', { count: workflow.agents?.length ?? 0 })}</span>
             </div>
             <div className="flex items-center gap-1">
               <ListOrdered className="h-4 w-4" />
-              <span>{workflow.steps?.length ?? 0} steps</span>
+              <span>{t('workflows.stepsCount', { count: workflow.steps?.length ?? 0 })}</span>
             </div>
           </div>
         </div>
@@ -207,11 +213,11 @@ function WorkflowCard({ workflow, onStartRun, onViewRuns }: WorkflowCardProps) {
         <div className="flex flex-col gap-2 shrink-0">
           <Button size="sm" onClick={onStartRun}>
             <Play className="h-3 w-3 mr-1" />
-            Start Run
+            {t('workflows.startRun')}
           </Button>
           {workflow.activeRunCount !== undefined && workflow.activeRunCount > 0 && (
             <Button size="sm" variant="outline" onClick={onViewRuns}>
-              View Runs
+              {t('workflows.viewRuns')}
             </Button>
           )}
         </div>

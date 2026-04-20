@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/useToast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useWebSocket, type WebSocketMessage } from '@/hooks/useWebSocket';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface WorkflowRunViewProps {
   runId: string;
@@ -86,23 +87,24 @@ export function WorkflowRunView({ runId, onBack }: WorkflowRunViewProps) {
   const [isWorkflowLoading, setIsWorkflowLoading] = useState(true);
   const [expandedStepId, setExpandedStepId] = useState<string | null>(null);
   const { toast } = useToast();
+  const { t, locale } = useI18n();
 
   // Fetch run details
   const fetchRun = useCallback(async () => {
     try {
       const response = await fetch(`${API_BASE}/workflows/runs/${runId}`);
-      if (!response.ok) throw new Error('Failed to fetch workflow run');
+      if (!response.ok) throw new Error(t('workflows.runView.failedToLoadRun'));
       const json = await response.json();
       setRun(json.data ?? json);
     } catch (error) {
       toast({
-        title: '❌ Failed to load workflow run',
+        title: t('workflows.runView.failedToLoadRun'),
         description: error instanceof Error ? error.message : 'Unknown error',
       });
     } finally {
       setIsLoading(false);
     }
-  }, [runId, toast]);
+  }, [runId, t, toast]);
 
   // Initial fetch
   useEffect(() => {
@@ -166,17 +168,17 @@ export function WorkflowRunView({ runId, onBack }: WorkflowRunViewProps) {
         method: 'POST',
       });
 
-      if (!response.ok) throw new Error('Failed to resume workflow run');
+      if (!response.ok) throw new Error(t('workflows.runView.failedToResume'));
 
       toast({
-        title: 'Workflow resumed',
-        description: 'The workflow run has been resumed',
+        title: t('workflows.runView.resumed'),
+        description: t('workflows.runView.resumedDescription'),
       });
 
       fetchRun();
     } catch (error) {
       toast({
-        title: '❌ Failed to resume workflow run',
+        title: t('workflows.runView.failedToResume'),
         description: error instanceof Error ? error.message : 'Unknown error',
       });
     }
@@ -192,10 +194,15 @@ export function WorkflowRunView({ runId, onBack }: WorkflowRunViewProps) {
   }
 
   if (!run) {
-    return <div className="text-center py-12 text-muted-foreground">Workflow run not found</div>;
+    return (
+      <div className="text-center py-12 text-muted-foreground">
+        {t('workflows.runView.notFound')}
+      </div>
+    );
   }
 
-  const workflowName = workflow?.name ?? `Workflow ${run.workflowId}`;
+  const workflowName =
+    workflow?.name ?? t('workflows.runView.workflowFallbackName', { id: run.workflowId });
   const stepDefinitions =
     workflow?.steps ??
     run.steps?.map((step) => ({ id: step.stepId, name: step.stepId, agent: step.agent }));
@@ -211,27 +218,27 @@ export function WorkflowRunView({ runId, onBack }: WorkflowRunViewProps) {
     pending: {
       icon: Clock,
       color: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200',
-      label: 'Pending',
+      label: t('workflows.statuses.pending'),
     },
     running: {
       icon: PlayCircle,
       color: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
-      label: 'Running',
+      label: t('workflows.statuses.running'),
     },
     completed: {
       icon: CheckCircle2,
       color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-      label: 'Completed',
+      label: t('workflows.statuses.completed'),
     },
     failed: {
       icon: XCircle,
       color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
-      label: 'Failed',
+      label: t('workflows.statuses.failed'),
     },
     blocked: {
       icon: AlertCircle,
       color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
-      label: 'Blocked',
+      label: t('workflows.statuses.blocked'),
     },
   };
 
@@ -245,11 +252,13 @@ export function WorkflowRunView({ runId, onBack }: WorkflowRunViewProps) {
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Runs
+            {t('workflows.runView.backToRuns')}
           </Button>
           <div>
             <h1 className="text-2xl font-bold">{workflowName}</h1>
-            <p className="text-sm text-muted-foreground">Run: {run.id}</p>
+            <p className="text-sm text-muted-foreground">
+              {t('workflows.runView.runLabel', { id: run.id })}
+            </p>
           </div>
         </div>
 
@@ -261,7 +270,7 @@ export function WorkflowRunView({ runId, onBack }: WorkflowRunViewProps) {
           {run.status === 'blocked' && (
             <Button size="sm" onClick={handleResume}>
               <PlayCircle className="h-4 w-4 mr-1" />
-              Resume
+              {t('workflows.runView.resume')}
             </Button>
           )}
         </div>
@@ -271,17 +280,18 @@ export function WorkflowRunView({ runId, onBack }: WorkflowRunViewProps) {
       <div className="p-6 rounded-lg border bg-card space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
-            <h2 className="text-lg font-semibold">Overall Progress</h2>
+            <h2 className="text-lg font-semibold">{t('workflows.runView.overallProgress')}</h2>
             <p className="text-sm text-muted-foreground">
-              Step {completedSteps} of {totalSteps}
+              {t('workflows.runView.stepOf', { completed: completedSteps, total: totalSteps })}
             </p>
           </div>
           <div className="text-right space-y-1">
             <div className="text-sm text-muted-foreground">
-              Duration: {Math.floor(duration / 60)}m {duration % 60}s
+              {t('workflows.duration')}: {Math.floor(duration / 60)}m {duration % 60}s
             </div>
             <div className="text-sm text-muted-foreground">
-              Started: {new Date(run.startedAt).toLocaleString()}
+              {t('workflows.started')}:{' '}
+              {new Date(run.startedAt).toLocaleString(locale === 'zh-CN' ? 'zh-CN' : 'en-US')}
             </div>
           </div>
         </div>
@@ -298,20 +308,20 @@ export function WorkflowRunView({ runId, onBack }: WorkflowRunViewProps) {
                     ? 'bg-yellow-500'
                     : 'bg-blue-500'
             )}
-            style={{ width: `${(completedSteps / totalSteps) * 100}%` }}
+            style={{ width: `${totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 0}%` }}
           />
         </div>
 
         {run.error && (
           <div className="p-3 rounded bg-destructive/10 text-destructive text-sm">
-            <strong>Error:</strong> {run.error}
+            <strong>{t('workflows.error')}:</strong> {run.error}
           </div>
         )}
       </div>
 
       {/* Step Timeline */}
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold">Steps</h2>
+        <h2 className="text-lg font-semibold">{t('workflows.runView.stepsTitle')}</h2>
         {stepDefinitions.map((stepDef, index) => {
           const stepRun = run.steps?.find((s) => s.stepId === stepDef.id);
           if (!stepRun) return null;
@@ -322,6 +332,7 @@ export function WorkflowRunView({ runId, onBack }: WorkflowRunViewProps) {
               stepDef={stepDef}
               stepRun={stepRun}
               index={index}
+              locale={locale}
               isExpanded={expandedStepId === stepDef.id}
               onToggleExpand={() =>
                 setExpandedStepId(expandedStepId === stepDef.id ? null : stepDef.id)
@@ -338,36 +349,43 @@ interface StepCardProps {
   stepDef: { id: string; name: string; agent?: string };
   stepRun: StepRun;
   index: number;
+  locale: 'zh-CN' | 'en';
   isExpanded: boolean;
   onToggleExpand: () => void;
 }
 
-function StepCard({ stepDef, stepRun, index, isExpanded, onToggleExpand }: StepCardProps) {
+function StepCard({ stepDef, stepRun, index, locale, isExpanded, onToggleExpand }: StepCardProps) {
+  const { t } = useI18n();
   const statusConfig = {
     pending: {
       icon: Clock,
       color: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200',
       borderColor: 'border-gray-300',
+      label: t('workflows.statuses.pending'),
     },
     running: {
       icon: PlayCircle,
       color: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
       borderColor: 'border-blue-500',
+      label: t('workflows.statuses.running'),
     },
     completed: {
       icon: CheckCircle2,
       color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
       borderColor: 'border-green-500',
+      label: t('workflows.statuses.completed'),
     },
     failed: {
       icon: XCircle,
       color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
       borderColor: 'border-red-500',
+      label: t('workflows.statuses.failed'),
     },
     skipped: {
       icon: Pause,
       color: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200',
       borderColor: 'border-gray-300',
+      label: t('workflows.runView.statuses.skipped'),
     },
   };
 
@@ -401,7 +419,7 @@ function StepCard({ stepDef, stepRun, index, isExpanded, onToggleExpand }: StepC
             <h3 className="font-medium">{stepDef.name}</h3>
             <Badge className={cn('text-xs', config.color)}>
               <Icon className="h-3 w-3 mr-1" />
-              {stepRun.status}
+              {config.label}
             </Badge>
             {stepRun.agent && (
               <Badge variant="outline" className="text-xs">
@@ -410,27 +428,36 @@ function StepCard({ stepDef, stepRun, index, isExpanded, onToggleExpand }: StepC
             )}
             {stepRun.retries > 0 && (
               <Badge variant="secondary" className="text-xs">
-                Retry {stepRun.retries}
+                {t('workflows.runView.retry', { count: stepRun.retries })}
               </Badge>
             )}
           </div>
 
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             {stepRun.startedAt && (
-              <div>Started: {new Date(stepRun.startedAt).toLocaleTimeString()}</div>
+              <div>
+                {t('workflows.started')}:{' '}
+                {new Date(stepRun.startedAt).toLocaleTimeString(
+                  locale === 'zh-CN' ? 'zh-CN' : 'en-US'
+                )}
+              </div>
             )}
-            {stepRun.duration !== undefined && <div>Duration: {stepRun.duration}s</div>}
+            {stepRun.duration !== undefined && (
+              <div>
+                {t('workflows.duration')}: {stepRun.duration}s
+              </div>
+            )}
           </div>
 
           {stepRun.error && (
             <div className="mt-2 p-2 rounded bg-destructive/10 text-destructive text-sm">
-              <strong>Error:</strong> {stepRun.error}
+              <strong>{t('workflows.error')}:</strong> {stepRun.error}
             </div>
           )}
 
           {isExpanded && stepRun.output && (
             <div className="mt-3 p-3 rounded bg-secondary text-sm font-mono whitespace-pre-wrap">
-              <strong>Output:</strong>
+              <strong>{t('workflows.runView.output')}:</strong>
               <br />
               {stepRun.output}
             </div>

@@ -3,6 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Clock, Bot, TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface DurationDrillDownProps {
   period: MetricsPeriod;
@@ -31,6 +32,7 @@ function getPeriodLabel(period: MetricsPeriod): string {
 }
 
 export function DurationDrillDown({ period, project, from, to }: DurationDrillDownProps) {
+  const { t } = useI18n();
   const { data: metrics, isLoading } = useDurationMetrics(period, project, from, to);
 
   if (isLoading) {
@@ -48,7 +50,7 @@ export function DurationDrillDown({ period, project, from, to }: DurationDrillDo
     return (
       <div className="text-center py-8">
         <Clock className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-        <p className="text-muted-foreground">No duration data available</p>
+        <p className="text-muted-foreground">{t('dashboard.noDurationDataAvailable')}</p>
       </div>
     );
   }
@@ -58,26 +60,26 @@ export function DurationDrillDown({ period, project, from, to }: DurationDrillDo
       {/* Summary Card */}
       <div className="rounded-lg border bg-card p-4">
         <h4 className="text-sm font-medium text-muted-foreground mb-3">
-          Run Duration Summary ({getPeriodLabel(period)})
+          {t('dashboard.runDurationSummary', { period: getPeriodLabel(period) })}
         </h4>
         <div className="grid grid-cols-4 gap-4">
           <div>
             <div className="text-2xl font-bold text-primary">{metrics.runs}</div>
-            <div className="text-xs text-muted-foreground">Total Runs</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.totalRuns')}</div>
           </div>
           <div>
             <div className="text-2xl font-bold">{formatDuration(metrics.avgMs)}</div>
-            <div className="text-xs text-muted-foreground">Average</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.average')}</div>
           </div>
           <div>
             <div className="text-2xl font-bold text-green-500">{formatDuration(metrics.p50Ms)}</div>
-            <div className="text-xs text-muted-foreground">Median (p50)</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.medianP50')}</div>
           </div>
           <div>
             <div className="text-2xl font-bold text-yellow-500">
               {formatDuration(metrics.p95Ms)}
             </div>
-            <div className="text-xs text-muted-foreground">95th Percentile</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.percentile95')}</div>
           </div>
         </div>
       </div>
@@ -86,11 +88,13 @@ export function DurationDrillDown({ period, project, from, to }: DurationDrillDo
       <div>
         <h4 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
           <Bot className="h-4 w-4" />
-          Breakdown by Agent
+          {t('dashboard.breakdownByAgent')}
         </h4>
 
         {metrics.byAgent.length === 0 ? (
-          <div className="text-center py-4 text-muted-foreground">No agent data available</div>
+          <div className="text-center py-4 text-muted-foreground">
+            {t('dashboard.noAgentDataAvailable')}
+          </div>
         ) : (
           <div className="space-y-2">
             {metrics.byAgent.map((agent, index) => {
@@ -134,6 +138,7 @@ interface AgentDurationRowProps {
 }
 
 function AgentDurationRow({ agent, overallAvg, isFastest, isSlowest }: AgentDurationRowProps) {
+  const { t } = useI18n();
   const diff = agent.avgMs - overallAvg;
   const diffPercent = overallAvg > 0 ? (diff / overallAvg) * 100 : 0;
   const isAboveAvg = diff > 0;
@@ -153,28 +158,28 @@ function AgentDurationRow({ agent, overallAvg, isFastest, isSlowest }: AgentDura
           {isFastest && (
             <Badge variant="secondary" className="text-xs flex items-center gap-1 text-green-500">
               <TrendingDown className="h-3 w-3" />
-              Fastest
+              {t('dashboard.fastest')}
             </Badge>
           )}
           {isSlowest && (
             <Badge variant="secondary" className="text-xs flex items-center gap-1 text-yellow-500">
               <TrendingUp className="h-3 w-3" />
-              Slowest
+              {t('dashboard.slowest')}
             </Badge>
           )}
         </div>
         <Badge variant="outline" className="text-xs">
-          {agent.runs} runs
+          {t('dashboard.runsCount', { count: agent.runs })}
         </Badge>
       </div>
 
       <div className="grid grid-cols-4 gap-4 text-sm">
         <div>
-          <span className="text-muted-foreground text-xs block">Average</span>
+          <span className="text-muted-foreground text-xs block">{t('dashboard.average')}</span>
           <span className="font-medium">{formatDuration(agent.avgMs)}</span>
         </div>
         <div>
-          <span className="text-muted-foreground text-xs block">Median</span>
+          <span className="text-muted-foreground text-xs block">{t('dashboard.medianP50')}</span>
           <span className="font-medium text-green-500">{formatDuration(agent.p50Ms)}</span>
         </div>
         <div>
@@ -182,7 +187,7 @@ function AgentDurationRow({ agent, overallAvg, isFastest, isSlowest }: AgentDura
           <span className="font-medium text-yellow-500">{formatDuration(agent.p95Ms)}</span>
         </div>
         <div className="text-right">
-          <span className="text-muted-foreground text-xs block">vs Avg</span>
+          <span className="text-muted-foreground text-xs block">{t('dashboard.vsAvg')}</span>
           <span className={cn('font-medium', isAboveAvg ? 'text-red-500' : 'text-green-500')}>
             {isAboveAvg ? '+' : ''}
             {diffPercent.toFixed(1)}%

@@ -21,7 +21,7 @@ test.describe('Settings', () => {
     // Settings dialog should open — verify by the dialog title heading
     const dialog = page.locator('[role="dialog"]');
     await expect(dialog).toBeVisible({ timeout: 5_000 });
-    await expect(dialog.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: /设置|Settings/i })).toBeVisible();
   });
 
   test('settings dialog shows tab navigation', async ({ page }) => {
@@ -35,10 +35,10 @@ test.describe('Settings', () => {
     await expect(dialog).toBeVisible({ timeout: 5_000 });
 
     // Verify tab buttons are present (they're in a sidebar nav with role="tab")
-    await expect(dialog.getByRole('tab', { name: 'General' })).toBeVisible();
-    await expect(dialog.getByRole('tab', { name: 'Board' })).toBeVisible();
-    await expect(dialog.getByRole('tab', { name: 'Tasks' })).toBeVisible();
-    await expect(dialog.getByRole('tab', { name: 'Agents' })).toBeVisible();
+    await expect(dialog.getByRole('tab', { name: /通用|General/i })).toBeVisible();
+    await expect(dialog.getByRole('tab', { name: /看板|Board/i })).toBeVisible();
+    await expect(dialog.getByRole('tab', { name: /任务|Tasks/i })).toBeVisible();
+    await expect(dialog.getByRole('tab', { name: /Agents/i })).toBeVisible();
   });
 
   test('switch to Board tab and toggle a setting', async ({ page }) => {
@@ -52,16 +52,18 @@ test.describe('Settings', () => {
     await expect(dialog).toBeVisible({ timeout: 5_000 });
 
     // Click on the Board tab
-    await dialog.getByRole('tab', { name: 'Board' }).click();
+    await dialog.getByRole('tab', { name: /看板|Board/i }).click();
 
     // The Board tab should show display options
-    await expect(dialog.locator('text=Board & Display')).toBeVisible({ timeout: 3_000 });
+    await expect(dialog.getByText(/看板与显示|Board & Display/i).first()).toBeVisible({
+      timeout: 3_000,
+    });
 
     // Verify a setting exists — "Show Dashboard" toggle
-    await expect(dialog.getByText('Show Dashboard').first()).toBeVisible();
+    await expect(dialog.getByText(/显示仪表盘|Show Dashboard/i).first()).toBeVisible();
 
     // Find the "Show Dashboard" toggle switch (Switch component with aria-label)
-    const toggle = dialog.getByRole('switch', { name: 'Show Dashboard' });
+    const toggle = dialog.getByRole('switch', { name: /显示仪表盘|Show Dashboard/i });
 
     // Get the current state
     const initialState = await toggle.getAttribute('data-state');
@@ -98,18 +100,22 @@ test.describe('Settings', () => {
     const dialog = page.locator('[role="dialog"]');
     await expect(dialog).toBeVisible({ timeout: 5_000 });
 
-    await dialog.getByRole('tab', { name: 'Board' }).click();
-    await expect(dialog.getByText('Card Density').first()).toBeVisible({ timeout: 3_000 });
+    await dialog.getByRole('tab', { name: /看板|Board/i }).click();
+    await expect(dialog.getByText(/卡片密度|Card Density/i).first()).toBeVisible({
+      timeout: 3_000,
+    });
 
     // The Card Density uses a Radix Select — find the trigger within the setting row
     // The row structure: div > div(label) + div(select trigger)
     const cardDensityTrigger = dialog
       .locator('button[role="combobox"]')
-      .filter({ hasText: /Normal|Compact/ });
+      .filter({ hasText: /标准|紧凑|Normal|Compact/ });
     await cardDensityTrigger.click();
 
     // Verify the dropdown options appear (Radix portals them to body)
-    await expect(page.getByRole('option', { name: 'Normal' })).toBeVisible({ timeout: 3_000 });
-    await expect(page.getByRole('option', { name: 'Compact' })).toBeVisible();
+    await expect(page.getByRole('option', { name: /标准|Normal/i })).toBeVisible({
+      timeout: 3_000,
+    });
+    await expect(page.getByRole('option', { name: /紧凑|Compact/i })).toBeVisible();
   });
 });

@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/select';
 import { useDecisions } from '@/hooks/useDecisions';
 import type { DecisionListFilters, DecisionRecord } from '@veritas-kanban/shared';
+import { useI18n } from '@/contexts/I18nContext';
 import { DecisionDetail } from './DecisionDetail';
 
 interface DecisionExplorerProps {
@@ -28,6 +29,7 @@ function riskTone(riskScore: number): string {
 }
 
 export function DecisionExplorer({ onBack }: DecisionExplorerProps) {
+  const { t, locale } = useI18n();
   const initialSelectedId =
     typeof window !== 'undefined'
       ? new URLSearchParams(window.location.search).get('decision')
@@ -97,16 +99,16 @@ export function DecisionExplorer({ onBack }: DecisionExplorerProps) {
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Board
+            {t('common.backToBoard')}
           </Button>
           <div>
-            <h1 className="text-2xl font-bold">Decision Audit Trail</h1>
-            <p className="text-sm text-muted-foreground">
-              Review agent reasoning, assumptions, and parent decision lineage.
-            </p>
+            <h1 className="text-2xl font-bold">{t('decisions.auditTrail')}</h1>
+            <p className="text-sm text-muted-foreground">{t('decisions.description')}</p>
           </div>
         </div>
-        <Badge variant="secondary">{filteredDecisions.length} decisions</Badge>
+        <Badge variant="secondary">
+          {t('decisions.decisionsCount', { count: filteredDecisions.length })}
+        </Badge>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.2fr_220px_220px_220px]">
@@ -115,17 +117,17 @@ export function DecisionExplorer({ onBack }: DecisionExplorerProps) {
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search decision id, task, context..."
+            placeholder={t('decisions.searchPlaceholder')}
             className="pl-9"
           />
         </div>
 
         <Select value={agent} onValueChange={setAgent}>
           <SelectTrigger>
-            <SelectValue placeholder="All agents" />
+            <SelectValue placeholder={t('decisions.allAgents')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All agents</SelectItem>
+            <SelectItem value="all">{t('decisions.allAgents')}</SelectItem>
             {agentOptions.map((option) => (
               <SelectItem key={option} value={option}>
                 {option}
@@ -136,10 +138,10 @@ export function DecisionExplorer({ onBack }: DecisionExplorerProps) {
 
         <Select value={confidenceFilter} onValueChange={setConfidenceFilter}>
           <SelectTrigger>
-            <SelectValue placeholder="Confidence" />
+            <SelectValue placeholder={t('decisions.confidence')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All confidence</SelectItem>
+            <SelectItem value="all">{t('decisions.allConfidence')}</SelectItem>
             <SelectItem value="high">80-100</SelectItem>
             <SelectItem value="medium">50-79</SelectItem>
             <SelectItem value="low">0-49</SelectItem>
@@ -148,10 +150,10 @@ export function DecisionExplorer({ onBack }: DecisionExplorerProps) {
 
         <Select value={riskFilter} onValueChange={setRiskFilter}>
           <SelectTrigger>
-            <SelectValue placeholder="Risk" />
+            <SelectValue placeholder={t('decisions.risk')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All risk</SelectItem>
+            <SelectItem value="all">{t('decisions.allRisk')}</SelectItem>
             <SelectItem value="low">0-39</SelectItem>
             <SelectItem value="medium">40-69</SelectItem>
             <SelectItem value="high">70-100</SelectItem>
@@ -161,21 +163,21 @@ export function DecisionExplorer({ onBack }: DecisionExplorerProps) {
 
       <div className="overflow-hidden rounded-lg border bg-card">
         <div className="grid grid-cols-[1.5fr_1.1fr_120px_120px_150px_180px] gap-3 border-b bg-muted/40 px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          <span>Action</span>
-          <span>Agent / Task</span>
-          <span>Confidence</span>
-          <span>Risk</span>
-          <span>Assumptions</span>
-          <span>Timestamp</span>
+          <span>{t('decisions.action')}</span>
+          <span>{t('decisions.agentTask')}</span>
+          <span>{t('decisions.confidence')}</span>
+          <span>{t('decisions.risk')}</span>
+          <span>{t('decisions.assumptions')}</span>
+          <span>{t('decisions.timestamp')}</span>
         </div>
 
         {isLoading ? (
           <div className="px-4 py-10 text-center text-sm text-muted-foreground">
-            Loading decisions...
+            {t('decisions.loading')}
           </div>
         ) : filteredDecisions.length === 0 ? (
           <div className="px-4 py-10 text-center text-sm text-muted-foreground">
-            No decisions match the current filters.
+            {t('decisions.noMatches')}
           </div>
         ) : (
           filteredDecisions.map((decision) => (
@@ -183,6 +185,7 @@ export function DecisionExplorer({ onBack }: DecisionExplorerProps) {
               key={decision.id}
               decision={decision}
               onOpen={() => setSelectedId(decision.id)}
+              locale={locale}
             />
           ))
         )}
@@ -191,7 +194,15 @@ export function DecisionExplorer({ onBack }: DecisionExplorerProps) {
   );
 }
 
-function DecisionRow({ decision, onOpen }: { decision: DecisionRecord; onOpen: () => void }) {
+function DecisionRow({
+  decision,
+  onOpen,
+  locale,
+}: {
+  decision: DecisionRecord;
+  onOpen: () => void;
+  locale: string;
+}) {
   return (
     <button
       type="button"
@@ -220,7 +231,7 @@ function DecisionRow({ decision, onOpen }: { decision: DecisionRecord; onOpen: (
       </div>
       <div className="text-sm text-muted-foreground">{decision.assumptions.length}</div>
       <div className="text-sm text-muted-foreground">
-        {new Date(decision.timestamp).toLocaleString()}
+        {new Date(decision.timestamp).toLocaleString(locale)}
       </div>
     </button>
   );

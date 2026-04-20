@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Edit, Trash2, Shield, Info } from 'lucide-react';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface ToolPolicy {
   role: string;
@@ -33,6 +34,7 @@ interface ToolPolicy {
 const DEFAULT_ROLES = new Set(['planner', 'developer', 'reviewer', 'tester', 'deployer']);
 
 export function ToolPoliciesTab() {
+  const { t } = useI18n();
   const [policies, setPolicies] = useState<ToolPolicy[]>([]);
   const [loading, setLoading] = useState(true);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -54,15 +56,15 @@ export function ToolPoliciesTab() {
         setPolicies(result.data);
       } else {
         toast({
-          title: 'Failed to load policies',
-          description: result.error || 'Unknown error',
+          title: t('settings.toolPolicies.failedToLoad'),
+          description: result.error || t('common.unknownError'),
           variant: 'destructive',
         });
       }
     } catch (error) {
       toast({
-        title: 'Failed to load policies',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('settings.toolPolicies.failedToLoad'),
+        description: error instanceof Error ? error.message : t('common.unknownError'),
         variant: 'destructive',
       });
     } finally {
@@ -119,22 +121,22 @@ export function ToolPoliciesTab() {
 
       if (result.success) {
         toast({
-          title: isNew ? 'Policy created' : 'Policy updated',
-          description: `Tool policy for role "${policy.role}" has been saved.`,
+          title: isNew ? t('settings.toolPolicies.created') : t('settings.toolPolicies.updated'),
+          description: t('settings.toolPolicies.savedDescription', { role: policy.role }),
         });
         setEditDialogOpen(false);
-        fetchPolicies();
+        void fetchPolicies();
       } else {
         toast({
-          title: 'Failed to save policy',
-          description: result.error || 'Unknown error',
+          title: t('settings.toolPolicies.failedToSave'),
+          description: result.error || t('common.unknownError'),
           variant: 'destructive',
         });
       }
     } catch (error) {
       toast({
-        title: 'Failed to save policy',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('settings.toolPolicies.failedToSave'),
+        description: error instanceof Error ? error.message : t('common.unknownError'),
         variant: 'destructive',
       });
     }
@@ -143,14 +145,14 @@ export function ToolPoliciesTab() {
   const handleDeletePolicy = async (role: string) => {
     if (DEFAULT_ROLES.has(role)) {
       toast({
-        title: 'Cannot delete default policy',
-        description: 'Default policies can be edited but not deleted.',
+        title: t('settings.toolPolicies.cannotDeleteDefault'),
+        description: t('settings.toolPolicies.cannotDeleteDefaultDescription'),
         variant: 'destructive',
       });
       return;
     }
 
-    if (!confirm(`Delete policy for role "${role}"?`)) {
+    if (!confirm(t('settings.toolPolicies.deleteConfirm', { role }))) {
       return;
     }
 
@@ -163,28 +165,28 @@ export function ToolPoliciesTab() {
 
       if (result.success) {
         toast({
-          title: 'Policy deleted',
-          description: `Tool policy for role "${role}" has been deleted.`,
+          title: t('settings.toolPolicies.deleted'),
+          description: t('settings.toolPolicies.deletedDescription', { role }),
         });
-        fetchPolicies();
+        void fetchPolicies();
       } else {
         toast({
-          title: 'Failed to delete policy',
-          description: result.error || 'Unknown error',
+          title: t('settings.toolPolicies.failedToDelete'),
+          description: result.error || t('common.unknownError'),
           variant: 'destructive',
         });
       }
     } catch (error) {
       toast({
-        title: 'Failed to delete policy',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        title: t('settings.toolPolicies.failedToDelete'),
+        description: error instanceof Error ? error.message : t('common.unknownError'),
         variant: 'destructive',
       });
     }
   };
 
   if (loading) {
-    return <div className="text-muted-foreground">Loading tool policies...</div>;
+    return <div className="text-muted-foreground">{t('settings.toolPolicies.loading')}</div>;
   }
 
   return (
@@ -192,11 +194,10 @@ export function ToolPoliciesTab() {
       <div>
         <h3 className="text-lg font-semibold flex items-center gap-2">
           <Shield className="h-5 w-5" />
-          Tool Policies
+          {t('settings.toolPolicies.title')}
         </h3>
         <p className="text-sm text-muted-foreground mt-1">
-          Define which tools each agent role can access. Tool policies are applied when workflow
-          steps specify an agent role.
+          {t('settings.toolPolicies.description')}
         </p>
       </div>
 
@@ -204,10 +205,8 @@ export function ToolPoliciesTab() {
         <div className="flex gap-2">
           <Info className="h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
           <div className="text-sm text-blue-900 dark:text-blue-100">
-            <strong>Default roles:</strong> planner, developer, reviewer, tester, deployer.
-            <br />
-            Default policies can be edited but not deleted. Custom roles can be created for
-            specialized workflows.
+            <strong>{t('settings.toolPolicies.infoTitle')}</strong>{' '}
+            {t('settings.toolPolicies.infoBody')}
           </div>
         </div>
       </div>
@@ -215,14 +214,14 @@ export function ToolPoliciesTab() {
       <div className="flex justify-end">
         <Button onClick={() => openEditDialog(null)} size="sm">
           <Plus className="h-4 w-4 mr-2" />
-          New Policy
+          {t('settings.toolPolicies.newPolicy')}
         </Button>
       </div>
 
       <div className="space-y-3">
         {policies.length === 0 ? (
           <div className="text-center text-muted-foreground py-8 border rounded-lg">
-            No policies defined
+            {t('settings.toolPolicies.noPolicies')}
           </div>
         ) : (
           policies.map((policy) => (
@@ -236,7 +235,7 @@ export function ToolPoliciesTab() {
                     <h4 className="font-semibold">{policy.role}</h4>
                     {DEFAULT_ROLES.has(policy.role) && (
                       <Badge variant="secondary" className="text-xs">
-                        default
+                        {t('settings.toolPolicies.defaultBadge')}
                       </Badge>
                     )}
                   </div>
@@ -246,12 +245,14 @@ export function ToolPoliciesTab() {
                   <div className="flex flex-col gap-2 text-sm">
                     <div className="flex items-start gap-2">
                       <span className="font-medium text-muted-foreground min-w-[100px]">
-                        Allowed:
+                        {t('settings.toolPolicies.allowed')}
                       </span>
                       {policy.allowed.length === 0 ? (
-                        <span className="text-muted-foreground">none</span>
+                        <span className="text-muted-foreground">
+                          {t('settings.toolPolicies.none')}
+                        </span>
                       ) : policy.allowed.includes('*') ? (
-                        <Badge variant="outline">all tools</Badge>
+                        <Badge variant="outline">{t('settings.toolPolicies.allTools')}</Badge>
                       ) : (
                         <div className="flex flex-wrap gap-1">
                           {policy.allowed.slice(0, 5).map((tool) => (
@@ -261,7 +262,9 @@ export function ToolPoliciesTab() {
                           ))}
                           {policy.allowed.length > 5 && (
                             <Badge variant="outline" className="text-xs">
-                              +{policy.allowed.length - 5} more
+                              {t('settings.toolPolicies.moreCount', {
+                                count: policy.allowed.length - 5,
+                              })}
                             </Badge>
                           )}
                         </div>
@@ -271,7 +274,7 @@ export function ToolPoliciesTab() {
                     {policy.denied.length > 0 && (
                       <div className="flex items-start gap-2">
                         <span className="font-medium text-muted-foreground min-w-[100px]">
-                          Denied:
+                          {t('settings.toolPolicies.denied')}
                         </span>
                         <div className="flex flex-wrap gap-1">
                           {policy.denied.slice(0, 5).map((tool) => (
@@ -281,7 +284,9 @@ export function ToolPoliciesTab() {
                           ))}
                           {policy.denied.length > 5 && (
                             <Badge variant="destructive" className="text-xs">
-                              +{policy.denied.length - 5} more
+                              {t('settings.toolPolicies.moreCount', {
+                                count: policy.denied.length - 5,
+                              })}
                             </Badge>
                           )}
                         </div>
@@ -319,61 +324,62 @@ export function ToolPoliciesTab() {
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{isNew ? 'Create Tool Policy' : `Edit Policy: ${formRole}`}</DialogTitle>
-            <DialogDescription>
-              Define tool access restrictions for an agent role. Denied tools take precedence over
-              allowed tools.
-            </DialogDescription>
+            <DialogTitle>
+              {isNew
+                ? t('settings.toolPolicies.createTitle')
+                : t('settings.toolPolicies.editTitle', { role: formRole })}
+            </DialogTitle>
+            <DialogDescription>{t('settings.toolPolicies.dialogDescription')}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
             <div>
-              <Label htmlFor="role">Role Name</Label>
+              <Label htmlFor="role">{t('settings.toolPolicies.roleName')}</Label>
               <Input
                 id="role"
                 value={formRole}
                 onChange={(e) => setFormRole(e.target.value)}
-                placeholder="e.g., analyst, deployer, custom-role"
+                placeholder={t('settings.toolPolicies.rolePlaceholder')}
                 disabled={!isNew}
               />
               <p className="text-xs text-muted-foreground mt-1">
-                Role name (lowercase, no spaces). Cannot be changed after creation.
+                {t('settings.toolPolicies.roleHelp')}
               </p>
             </div>
 
             <div>
-              <Label htmlFor="allowed">Allowed Tools</Label>
+              <Label htmlFor="allowed">{t('settings.toolPolicies.allowedTools')}</Label>
               <Input
                 id="allowed"
                 value={formAllowed}
                 onChange={(e) => setFormAllowed(e.target.value)}
-                placeholder="e.g., Read, web_search, browser or * for all"
+                placeholder={t('settings.toolPolicies.allowedPlaceholder')}
               />
               <p className="text-xs text-muted-foreground mt-1">
-                Comma-separated list of tool names. Use * to allow all tools.
+                {t('settings.toolPolicies.allowedHelp')}
               </p>
             </div>
 
             <div>
-              <Label htmlFor="denied">Denied Tools</Label>
+              <Label htmlFor="denied">{t('settings.toolPolicies.deniedTools')}</Label>
               <Input
                 id="denied"
                 value={formDenied}
                 onChange={(e) => setFormDenied(e.target.value)}
-                placeholder="e.g., Write, Edit, exec, message"
+                placeholder={t('settings.toolPolicies.deniedPlaceholder')}
               />
               <p className="text-xs text-muted-foreground mt-1">
-                Comma-separated list of tool names. Denied tools take precedence.
+                {t('settings.toolPolicies.deniedHelp')}
               </p>
             </div>
 
             <div>
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">{t('settings.toolPolicies.descriptionLabel')}</Label>
               <Textarea
                 id="description"
                 value={formDescription}
                 onChange={(e) => setFormDescription(e.target.value)}
-                placeholder="Describe when to use this role and what it can do..."
+                placeholder={t('settings.toolPolicies.descriptionPlaceholder')}
                 rows={3}
               />
             </div>
@@ -381,9 +387,11 @@ export function ToolPoliciesTab() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
-            <Button onClick={handleSavePolicy}>{isNew ? 'Create' : 'Save Changes'}</Button>
+            <Button onClick={handleSavePolicy}>
+              {isNew ? t('settings.toolPolicies.create') : t('settings.toolPolicies.saveChanges')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

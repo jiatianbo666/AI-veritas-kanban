@@ -1,10 +1,12 @@
 import { useFeatureSettings, useDebouncedFeatureUpdate } from '@/hooks/useFeatureSettings';
 import { DEFAULT_FEATURE_SETTINGS } from '@veritas-kanban/shared';
 import { ToggleRow, NumberRow, SectionHeader, SaveIndicator } from '../shared';
+import { useI18n } from '@/contexts/I18nContext';
 
 export function DataTab() {
   const { settings } = useFeatureSettings();
   const { debouncedUpdate, isPending } = useDebouncedFeatureUpdate();
+  const { t } = useI18n();
 
   const updateTelemetry = (key: string, value: any) => {
     debouncedUpdate({ telemetry: { [key]: value } });
@@ -29,23 +31,23 @@ export function DataTab() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <SectionHeader title="Telemetry & Data" onReset={resetData} />
+        <SectionHeader title={t('settings.data.title')} onReset={resetData} />
         <SaveIndicator isPending={isPending} />
       </div>
 
       {/* Telemetry */}
       <div className="divide-y">
         <ToggleRow
-          label="Telemetry Collection"
-          description="Master toggle for all telemetry event collection"
+          label={t('settings.data.telemetryCollection')}
+          description={t('settings.data.telemetryCollectionDescription')}
           checked={settings.telemetry?.enabled ?? DEFAULT_FEATURE_SETTINGS.telemetry.enabled}
           onCheckedChange={(v) => updateTelemetry('enabled', v)}
         />
         {(settings.telemetry?.enabled ?? DEFAULT_FEATURE_SETTINGS.telemetry.enabled) && (
           <>
             <NumberRow
-              label="Retention Period"
-              description="Auto-purge events older than N days (7-365)"
+              label={t('settings.data.retentionPeriod')}
+              description={t('settings.data.retentionPeriodDescription')}
               value={
                 settings.telemetry?.retentionDays ??
                 DEFAULT_FEATURE_SETTINGS.telemetry.retentionDays
@@ -58,16 +60,16 @@ export function DataTab() {
               maxLength={3}
             />
             <ToggleRow
-              label="Trace Collection"
-              description="Enable detailed trace collection for agent runs"
+              label={t('settings.data.traceCollection')}
+              description={t('settings.data.traceCollectionDescription')}
               checked={
                 settings.telemetry?.enableTraces ?? DEFAULT_FEATURE_SETTINGS.telemetry.enableTraces
               }
               onCheckedChange={(v) => updateTelemetry('enableTraces', v)}
             />
             <ToggleRow
-              label="Activity Tracking"
-              description="Log activity events for the sidebar"
+              label={t('settings.data.activityTracking')}
+              description={t('settings.data.activityTrackingDescription')}
               checked={
                 settings.telemetry?.enableActivityTracking ??
                 DEFAULT_FEATURE_SETTINGS.telemetry.enableActivityTracking
@@ -81,20 +83,20 @@ export function DataTab() {
       {/* Budget Tracking */}
       <div className="space-y-3">
         <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-          Budget Tracking
+          {t('settings.data.budgetTrackingHeading')}
         </h4>
         <div className="divide-y">
           <ToggleRow
-            label="Budget Tracking"
-            description="Track monthly token usage against budget limits"
+            label={t('settings.data.budgetTracking')}
+            description={t('settings.data.budgetTrackingDescription')}
             checked={settings.budget?.enabled ?? DEFAULT_FEATURE_SETTINGS.budget.enabled}
             onCheckedChange={(v) => updateBudget('enabled', v)}
           />
           {(settings.budget?.enabled ?? DEFAULT_FEATURE_SETTINGS.budget.enabled) && (
             <>
               <NumberRow
-                label="Monthly Token Limit"
-                description="Set monthly token budget (0 = no limit)"
+                label={t('settings.data.monthlyTokenLimit')}
+                description={t('settings.data.monthlyTokenLimitDescription')}
                 value={
                   settings.budget?.monthlyTokenLimit ??
                   DEFAULT_FEATURE_SETTINGS.budget.monthlyTokenLimit
@@ -107,8 +109,8 @@ export function DataTab() {
                 maxLength={10}
               />
               <NumberRow
-                label="Monthly Cost Limit"
-                description="Set monthly cost budget in dollars (0 = no limit)"
+                label={t('settings.data.monthlyCostLimit')}
+                description={t('settings.data.monthlyCostLimitDescription')}
                 value={
                   settings.budget?.monthlyCostLimit ??
                   DEFAULT_FEATURE_SETTINGS.budget.monthlyCostLimit
@@ -121,8 +123,8 @@ export function DataTab() {
                 maxLength={10}
               />
               <NumberRow
-                label="Warning Threshold"
-                description="Show warning when usage exceeds this percentage of budget"
+                label={t('settings.data.warningThreshold')}
+                description={t('settings.data.warningThresholdDescription')}
                 value={
                   settings.budget?.warningThreshold ??
                   DEFAULT_FEATURE_SETTINGS.budget.warningThreshold
@@ -143,12 +145,12 @@ export function DataTab() {
       {/* Archive */}
       <div className="space-y-3">
         <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-          Archive
+          {t('settings.data.archiveHeading')}
         </h4>
         <div className="divide-y">
           <ToggleRow
-            label="Auto-Archive"
-            description="Automatically archive completed sprints"
+            label={t('settings.data.autoArchive')}
+            description={t('settings.data.autoArchiveDescription')}
             checked={
               settings.archive?.autoArchiveEnabled ??
               DEFAULT_FEATURE_SETTINGS.archive.autoArchiveEnabled
@@ -158,8 +160,8 @@ export function DataTab() {
           {(settings.archive?.autoArchiveEnabled ??
             DEFAULT_FEATURE_SETTINGS.archive.autoArchiveEnabled) && (
             <NumberRow
-              label="Archive After"
-              description="Days after completion before auto-archiving"
+              label={t('settings.data.archiveAfter')}
+              description={t('settings.data.archiveAfterDescription')}
               value={
                 settings.archive?.autoArchiveAfterDays ??
                 DEFAULT_FEATURE_SETTINGS.archive.autoArchiveAfterDays

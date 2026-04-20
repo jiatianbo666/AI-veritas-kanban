@@ -25,6 +25,8 @@ import { ArchiveSuggestionBanner } from './ArchiveSuggestionBanner';
 import FeatureErrorBoundary from '@/components/shared/FeatureErrorBoundary';
 import { useLiveAnnouncer } from '@/components/shared/LiveAnnouncer';
 import { useView } from '@/contexts/ViewContext';
+import { useI18n } from '@/contexts/I18nContext';
+import { getBoardColumnTitle } from '@/lib/i18n';
 
 // Lazy-load Dashboard to split recharts + d3 (~800KB) out of main bundle
 const Dashboard = lazy(() =>
@@ -33,7 +35,7 @@ const Dashboard = lazy(() =>
   }))
 );
 
-const COLUMNS: { id: TaskStatus; title: string }[] = [
+const BASE_COLUMNS: { id: TaskStatus; title: string }[] = [
   { id: 'todo', title: 'To Do' },
   { id: 'in-progress', title: 'In Progress' },
   { id: 'blocked', title: 'Blocked' },
@@ -44,8 +46,17 @@ export function KanbanBoard() {
   const { data: tasks, isLoading, error } = useTasks();
   const { settings: featureSettings } = useFeatureSettings();
   const { announce } = useLiveAnnouncer();
+  const { locale, t } = useI18n();
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const columns = useMemo(
+    () =>
+      BASE_COLUMNS.map((column) => ({
+        ...column,
+        title: getBoardColumnTitle(column.id, locale, column.title),
+      })),
+    [locale]
+  );
 
   // Initialize filters from URL
   const [filters, setFilters] = useState<FilterState>(() => {
@@ -155,11 +166,11 @@ export function KanbanBoard() {
   const handleMoveTask = useCallback(
     (taskId: string, status: TaskStatus) => {
       const task = filteredTasks.find((t) => t.id === taskId);
-      const columnName = COLUMNS.find((c) => c.id === status)?.title || status;
+      const columnName = columns.find((c) => c.id === status)?.title || status;
       updateTask.mutate({ id: taskId, input: { status } });
       announce(`Task ${task?.title || taskId} moved to ${columnName}`);
     },
-    [updateTask, filteredTasks, announce]
+    [updateTask, filteredTasks, announce, columns]
   );
 
   // Register callbacks with keyboard context (refs, so no need for useEffect)
@@ -179,7 +190,7 @@ export function KanbanBoard() {
   } = useBoardDragDrop({
     tasks: filteredTasks,
     tasksByStatus,
-    columns: COLUMNS,
+    columns,
     onStatusChange: (taskId, status) => {
       updateTask.mutate({ id: taskId, input: { status } });
     },
@@ -202,14 +213,14 @@ export function KanbanBoard() {
     : null;
 
   if (isLoading) {
-    return <BoardLoadingSkeleton columns={COLUMNS} />;
+    return <BoardLoadingSkeleton columns={columns} />;
   }
 
   if (error) {
     return (
       <div className="flex items-center justify-center h-96" role="alert">
         <div className="text-center space-y-2">
-          <div className="text-destructive font-medium">Error loading tasks</div>
+          <div className="text-destructive font-medium">{t('board.errorLoadingTasks')}</div>
           <div className="text-sm text-muted-foreground">{error.message}</div>
         </div>
       </div>
@@ -228,7 +239,7 @@ export function KanbanBoard() {
             className="text-muted-foreground shrink-0"
           >
             <CheckSquare className="h-4 w-4 mr-1" />
-            Select
+            {t('board.select')}
           </Button>
         )}
       </div>
@@ -237,11 +248,11 @@ export function KanbanBoard() {
 
       {featureSettings.board.showArchiveSuggestions && <ArchiveSuggestionBanner />}
 
-      <FeatureErrorBoundary fallbackTitle="Board failed to render">
+      <FeatureErrorBoundary fallbackTitle={t('board.boardFailedToRender')}>
         <div className="grid grid-cols-5 gap-4">
           <section
             className="col-span-4"
-            aria-label={`Kanban board, ${filteredTasks.length} tasks`}
+            aria-label={t('board.kanbanBoardAria', { count: filteredTasks.length })}
           >
             {featureSettings.board.enableDragAndDrop ? (
               <DndContext
@@ -251,8 +262,12 @@ export function KanbanBoard() {
                 onDragOver={handleDragOver}
                 onDragEnd={handleDragEnd}
               >
-                <div className="grid grid-cols-4 gap-4" role="group" aria-label="Kanban columns">
-                  {COLUMNS.map((column) => (
+                <div
+                  className="grid grid-cols-4 gap-4"
+                  role="group"
+                  aria-label={t('board.kanbanColumnsAria')}
+                >
+                  {columns.map((column) => (
                     <KanbanColumn
                       key={column.id}
                       id={column.id}
@@ -271,8 +286,12 @@ export function KanbanBoard() {
                 </DragOverlay>
               </DndContext>
             ) : (
-              <div className="grid grid-cols-4 gap-4" role="group" aria-label="Kanban columns">
-                {COLUMNS.map((column) => (
+              <div
+                className="grid grid-cols-4 gap-4"
+                role="group"
+                aria-label={t('board.kanbanColumnsAria')}
+              >
+                {columns.map((column) => (
                   <KanbanColumn
                     key={column.id}
                     id={column.id}
@@ -307,7 +326,7 @@ export function KanbanBoard() {
                 className="mt-6 border-t pt-4 flex items-center justify-center py-8 text-muted-foreground"
                 role="status"
               >
-                Loading dashboard…
+                {t('common.loading')}
               </div>
             }
           >

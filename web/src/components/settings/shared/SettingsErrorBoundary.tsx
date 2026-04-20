@@ -1,6 +1,7 @@
 import React, { Component, ReactNode } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { I18nContext } from '@/contexts/I18nContext';
 
 interface SettingsErrorBoundaryProps {
   tabName: string;
@@ -17,6 +18,9 @@ export class SettingsErrorBoundary extends Component<
   SettingsErrorBoundaryProps,
   SettingsErrorBoundaryState
 > {
+  static contextType = I18nContext;
+  declare context: React.ContextType<typeof I18nContext>;
+
   constructor(props: SettingsErrorBoundaryProps) {
     super(props);
     this.state = {
@@ -47,6 +51,8 @@ export class SettingsErrorBoundary extends Component<
   };
 
   render() {
+    const t = this.context?.t ?? ((key: string) => key);
+
     if (this.state.hasError) {
       return (
         <div className="p-6 space-y-4">
@@ -55,12 +61,12 @@ export class SettingsErrorBoundary extends Component<
               <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0 space-y-2">
                 <h3 className="text-base font-semibold text-foreground">
-                  This section failed to load
+                  {t('settings.shared.sectionFailedToLoad')}
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  The {this.props.tabName} tab encountered an unexpected error and couldn't render properly.
+                  {t('settings.shared.sectionFailedDescription', { tabName: this.props.tabName })}
                 </p>
-                
+
                 {this.state.error && (
                   <div className="pt-2">
                     <button
@@ -72,9 +78,11 @@ export class SettingsErrorBoundary extends Component<
                       ) : (
                         <ChevronDown className="h-3 w-3" />
                       )}
-                      {this.state.errorExpanded ? 'Hide' : 'Show'} error details
+                      {this.state.errorExpanded
+                        ? t('settings.shared.hideErrorDetails')
+                        : t('settings.shared.showErrorDetails')}
                     </button>
-                    
+
                     {this.state.errorExpanded && (
                       <div className="mt-2 p-3 rounded bg-background/50 border border-border">
                         <code className="text-xs text-red-400 break-all whitespace-pre-wrap">
@@ -93,14 +101,9 @@ export class SettingsErrorBoundary extends Component<
             </div>
 
             <div className="flex justify-end pt-2">
-              <Button
-                onClick={this.handleReset}
-                variant="outline"
-                size="sm"
-                className="gap-2"
-              >
+              <Button onClick={this.handleReset} variant="outline" size="sm" className="gap-2">
                 <RotateCcw className="h-3.5 w-3.5" />
-                Try Again
+                {t('settings.shared.tryAgain')}
               </Button>
             </div>
           </div>

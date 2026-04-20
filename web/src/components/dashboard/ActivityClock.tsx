@@ -11,13 +11,9 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api/helpers';
 import { Clock, Info } from 'lucide-react';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { MetricsPeriod } from '@/hooks/useMetrics';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface ActivityClockProps {
   period: MetricsPeriod;
@@ -31,6 +27,7 @@ interface StatusHistoryEntry {
 }
 
 export function ActivityClock({ period }: ActivityClockProps) {
+  const { t } = useI18n();
   // Pull from status history which has timestamps of actual agent state changes
   const { data: entries = [] } = useQuery<StatusHistoryEntry[]>({
     queryKey: ['status-history', 'clock', period],
@@ -104,7 +101,9 @@ export function ActivityClock({ period }: ActivityClockProps) {
         stroke="rgba(0,0,0,0.15)"
         strokeWidth="0.5"
       >
-        <title>{data.label}: {data.count} transitions</title>
+        <title>
+          {t('dashboard.activityClock.segmentTitle', { label: data.label, count: data.count })}
+        </title>
       </path>
     );
   });
@@ -113,18 +112,16 @@ export function ActivityClock({ period }: ActivityClockProps) {
     <div className="rounded-lg border bg-card p-4">
       <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
         <Clock className="w-4 h-4 text-muted-foreground" />
-        Activity Clock
+        {t('dashboard.activityClock.title')}
         <TooltipProvider delayDuration={0}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" className="inline-flex"><Info className="w-3 h-3 text-muted-foreground" /></button>
+              <button type="button" className="inline-flex">
+                <Info className="w-3 h-3 text-muted-foreground" />
+              </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-[250px]">
-              <p className="text-xs">
-                24-hour ring showing when agent state transitions happen.
-                Brighter/thicker segments = more activity at that hour.
-                Midnight at top, noon at bottom. Based on status history.
-              </p>
+              <p className="text-xs">{t('dashboard.activityClock.tooltip')}</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -133,18 +130,30 @@ export function ActivityClock({ period }: ActivityClockProps) {
       <div className="flex items-center justify-center">
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           {segments}
-          <text x={center} y={center - 8} textAnchor="middle" className="fill-foreground text-lg font-bold">
+          <text
+            x={center}
+            y={center - 8}
+            textAnchor="middle"
+            className="fill-foreground text-lg font-bold"
+          >
             {totalActivity}
           </text>
-          <text x={center} y={center + 8} textAnchor="middle" className="fill-muted-foreground text-[10px]">
-            transitions
+          <text
+            x={center}
+            y={center + 8}
+            textAnchor="middle"
+            className="fill-muted-foreground text-[10px]"
+          >
+            {t('dashboard.activityClock.transitions')}
           </text>
         </svg>
       </div>
 
       <div className="flex justify-between text-[10px] text-muted-foreground mt-2 px-2">
-        <span>Peak: {peakHour.label} ({peakHour.count})</span>
-        <span>24h distribution</span>
+        <span>
+          {t('dashboard.activityClock.peak')}: {peakHour.label} ({peakHour.count})
+        </span>
+        <span>{t('dashboard.activityClock.distribution24h')}</span>
       </div>
     </div>
   );

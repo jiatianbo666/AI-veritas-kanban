@@ -46,11 +46,13 @@ import type { RepoConfig, AgentConfig } from '@veritas-kanban/shared';
 import { DEFAULT_FEATURE_SETTINGS } from '@veritas-kanban/shared';
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/hooks/useTheme';
+import { useI18n } from '@/contexts/I18nContext';
 
 export function GeneralTab() {
   const { data: config, isLoading } = useConfig();
   const [showAddForm, setShowAddForm] = useState(false);
   const { theme, setTheme } = useTheme();
+  const { t } = useI18n();
   const { settings } = useFeatureSettings();
   const { debouncedUpdate } = useDebouncedFeatureUpdate();
   const [localDisplayName, setLocalDisplayName] = useState(
@@ -61,7 +63,7 @@ export function GeneralTab() {
     <div className="space-y-6">
       {/* Appearance */}
       <div className="space-y-3">
-        <h3 className="text-sm font-medium">Appearance</h3>
+        <h3 className="text-sm font-medium">{t('settings.general.appearance')}</h3>
         <div className="flex items-center justify-between py-2 px-3 rounded-md border bg-card">
           <div className="flex items-center gap-3">
             {theme === 'dark' ? (
@@ -70,28 +72,30 @@ export function GeneralTab() {
               <Sun className="h-4 w-4 text-muted-foreground" />
             )}
             <div>
-              <div className="font-medium text-sm">Dark Mode</div>
+              <div className="font-medium text-sm">{t('settings.general.darkMode')}</div>
               <div className="text-xs text-muted-foreground">
-                {theme === 'dark' ? 'Dark theme active' : 'Light theme active'}
+                {theme === 'dark'
+                  ? t('settings.general.darkThemeActive')
+                  : t('settings.general.lightThemeActive')}
               </div>
             </div>
           </div>
           <Switch
             checked={theme === 'dark'}
             onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
-            aria-label="Toggle dark mode"
+            aria-label={t('settings.general.toggleDarkMode')}
           />
         </div>
       </div>
 
       {/* User Preferences */}
       <div className="space-y-3">
-        <h3 className="text-sm font-medium">User Preferences</h3>
+        <h3 className="text-sm font-medium">{t('settings.general.userPreferences')}</h3>
         <div className="rounded-md border p-4 bg-card space-y-3">
           <div className="grid gap-2">
             <Label htmlFor="human-display-name" className="flex items-center gap-2">
               <User className="h-4 w-4 text-muted-foreground" />
-              Display Name (Squad Chat)
+              {t('settings.general.displayName')}
             </Label>
             <Input
               id="human-display-name"
@@ -100,12 +104,11 @@ export function GeneralTab() {
               onBlur={() =>
                 debouncedUpdate({ general: { humanDisplayName: localDisplayName || 'Human' } })
               }
-              placeholder="Human"
+              placeholder={t('settings.general.displayNamePlaceholder')}
               className="max-w-xs"
             />
             <p className="text-xs text-muted-foreground">
-              How your messages appear in Squad Chat. Shows as "{localDisplayName} (Human)" in the
-              chat.
+              {t('settings.general.displayNameHelp', { name: localDisplayName })}
             </p>
           </div>
         </div>
@@ -114,19 +117,19 @@ export function GeneralTab() {
       {/* Repositories */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium">Git Repositories</h3>
+          <h3 className="text-sm font-medium">{t('settings.general.gitRepositories')}</h3>
           {!showAddForm && (
             <Button variant="outline" size="sm" onClick={() => setShowAddForm(true)}>
-              <Plus className="h-4 w-4 mr-1" /> Add Repo
+              <Plus className="h-4 w-4 mr-1" /> {t('settings.general.addRepo')}
             </Button>
           )}
         </div>
         {showAddForm && <AddRepoForm onClose={() => setShowAddForm(false)} />}
         {isLoading ? (
-          <div className="text-sm text-muted-foreground">Loading...</div>
+          <div className="text-sm text-muted-foreground">{t('settings.general.loading')}</div>
         ) : config?.repos.length === 0 ? (
           <div className="text-sm text-muted-foreground py-4 text-center border rounded-md border-dashed">
-            No repositories configured.
+            {t('settings.general.noRepositories')}
           </div>
         ) : (
           <div className="space-y-2">
@@ -139,9 +142,9 @@ export function GeneralTab() {
 
       {/* Default Agent */}
       <div className="space-y-3">
-        <h3 className="text-sm font-medium">Default Agent</h3>
+        <h3 className="text-sm font-medium">{t('settings.general.defaultAgent')}</h3>
         {isLoading ? (
-          <div className="text-sm text-muted-foreground">Loading...</div>
+          <div className="text-sm text-muted-foreground">{t('settings.general.loading')}</div>
         ) : (
           <div className="space-y-2">
             {config?.agents
@@ -162,6 +165,7 @@ export function GeneralTab() {
 
 function AgentDefaultItem({ agent, isDefault }: { agent: AgentConfig; isDefault: boolean }) {
   const setDefaultAgent = useSetDefaultAgent();
+  const { t } = useI18n();
   return (
     <div className="flex items-center justify-between py-2 px-3 rounded-md border bg-card">
       <div className="flex items-center gap-3">
@@ -176,7 +180,7 @@ function AgentDefaultItem({ agent, isDefault }: { agent: AgentConfig; isDefault:
         disabled={isDefault}
       >
         <Star className={cn('h-3 w-3 mr-1', isDefault && 'fill-current')} />
-        {isDefault ? 'Default' : 'Set Default'}
+        {isDefault ? t('settings.general.default') : t('settings.general.setDefault')}
       </Button>
     </div>
   );
@@ -190,6 +194,7 @@ function AddRepoForm({ onClose }: { onClose: () => void }) {
   const [pathValid, setPathValid] = useState<boolean | null>(null);
   const addRepo = useAddRepo();
   const validatePath = useValidateRepoPath();
+  const { t } = useI18n();
 
   const handleValidatePath = async () => {
     if (!path) return;
@@ -217,20 +222,20 @@ function AddRepoForm({ onClose }: { onClose: () => void }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4 border rounded-lg p-4 bg-muted/30">
       <div className="flex items-center gap-2 text-sm font-medium">
-        <FolderGit2 className="h-4 w-4" /> Add Repository
+        <FolderGit2 className="h-4 w-4" /> {t('settings.general.addRepository')}
       </div>
       <div className="grid gap-3">
         <div className="grid gap-2">
-          <Label htmlFor="repo-name">Name</Label>
+          <Label htmlFor="repo-name">{t('settings.general.name')}</Label>
           <Input
             id="repo-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g., rubicon"
+            placeholder={t('settings.general.repoNamePlaceholder')}
           />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="repo-path">Path</Label>
+          <Label htmlFor="repo-path">{t('settings.general.path')}</Label>
           <div className="flex gap-2">
             <Input
               id="repo-path"
@@ -240,7 +245,7 @@ function AddRepoForm({ onClose }: { onClose: () => void }) {
                 setPathValid(null);
                 setBranches([]);
               }}
-              placeholder="e.g., ~/Projects/rubicon"
+              placeholder={t('settings.general.repoPathPlaceholder')}
               className={cn(
                 pathValid === true && 'border-green-500',
                 pathValid === false && 'border-red-500'
@@ -259,17 +264,19 @@ function AddRepoForm({ onClose }: { onClose: () => void }) {
               ) : pathValid === false ? (
                 <X className="h-4 w-4 text-red-500" />
               ) : (
-                'Validate'
+                t('settings.general.validate')
               )}
             </Button>
           </div>
           {pathValid === false && (
-            <p className="text-xs text-red-500">{validatePath.error?.message || 'Invalid path'}</p>
+            <p className="text-xs text-red-500">
+              {validatePath.error?.message || t('settings.general.invalidPath')}
+            </p>
           )}
         </div>
         {branches.length > 0 && (
           <div className="grid gap-2">
-            <Label htmlFor="default-branch">Default Branch</Label>
+            <Label htmlFor="default-branch">{t('settings.general.defaultBranch')}</Label>
             <Select value={defaultBranch} onValueChange={setDefaultBranch}>
               <SelectTrigger>
                 <SelectValue />
@@ -287,10 +294,12 @@ function AddRepoForm({ onClose }: { onClose: () => void }) {
       </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" disabled={!name || !path || !pathValid || addRepo.isPending}>
-          {addRepo.isPending ? 'Adding...' : 'Add Repository'}
+          {addRepo.isPending
+            ? t('settings.general.adding')
+            : t('settings.general.addRepositoryAction')}
         </Button>
       </div>
     </form>
@@ -299,6 +308,7 @@ function AddRepoForm({ onClose }: { onClose: () => void }) {
 
 function RepoItem({ repo }: { repo: RepoConfig }) {
   const removeRepo = useRemoveRepo();
+  const { t } = useI18n();
   return (
     <div className="flex items-center justify-between py-2 px-3 rounded-md border bg-card">
       <div className="flex items-center gap-3">
@@ -318,18 +328,18 @@ function RepoItem({ repo }: { repo: RepoConfig }) {
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Remove repository?</AlertDialogTitle>
+              <AlertDialogTitle>{t('settings.general.removeRepositoryTitle')}</AlertDialogTitle>
               <AlertDialogDescription>
-                This will remove "{repo.name}" from your configuration.
+                {t('settings.general.removeRepositoryDescription', { name: repo.name })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => removeRepo.mutate(repo.name)}
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               >
-                Remove
+                {t('settings.general.removeAction')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

@@ -36,6 +36,7 @@ import { WorkflowSummaryCards } from './dashboard/WorkflowSummaryCards';
 import { ActiveRunsList } from './dashboard/ActiveRunsList';
 import { RecentRunsList } from './dashboard/RecentRunsList';
 import { WorkflowHealthMetrics } from './dashboard/WorkflowHealthMetrics';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface WorkflowDashboardProps {
   onBack: () => void;
@@ -57,6 +58,7 @@ export function WorkflowDashboard({ onBack }: WorkflowDashboardProps) {
   const { toast } = useToast();
   const { isConnected } = useWebSocketStatus();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
 
   // Fetch data with React Query
   const { data: stats, isLoading: isStatsLoading, error: statsError } = useWorkflowStats(period);
@@ -77,29 +79,29 @@ export function WorkflowDashboard({ onBack }: WorkflowDashboardProps) {
   useEffect(() => {
     if (statsError) {
       toast({
-        title: '❌ Failed to load workflow stats',
+        title: t('workflows.failedToLoad'),
         description: statsError instanceof Error ? statsError.message : 'Unknown error',
       });
     }
-  }, [statsError, toast]);
+  }, [statsError, t, toast]);
 
   useEffect(() => {
     if (activeRunsError) {
       toast({
-        title: '❌ Failed to load active runs',
+        title: t('workflows.failedToLoad'),
         description: activeRunsError instanceof Error ? activeRunsError.message : 'Unknown error',
       });
     }
-  }, [activeRunsError, toast]);
+  }, [activeRunsError, t, toast]);
 
   useEffect(() => {
     if (recentRunsError) {
       toast({
-        title: '❌ Failed to load recent runs',
+        title: t('workflows.failedToLoad'),
         description: recentRunsError instanceof Error ? recentRunsError.message : 'Unknown error',
       });
     }
-  }, [recentRunsError, toast]);
+  }, [recentRunsError, t, toast]);
 
   // WebSocket subscription for live updates
   const handleWebSocketMessage = useCallback(
@@ -136,19 +138,19 @@ export function WorkflowDashboard({ onBack }: WorkflowDashboardProps) {
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Workflows
+            {t('workflows.backToWorkflows')}
           </Button>
-          <h1 className="text-2xl font-bold">Workflow Dashboard</h1>
+          <h1 className="text-2xl font-bold">{t('workflows.dashboardTitle')}</h1>
         </div>
 
         <Select value={period} onValueChange={(value) => setPeriod(value as WorkflowPeriod)}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Select period" />
+            <SelectValue placeholder={t('workflows.selectPeriod')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="24h">Last 24 hours</SelectItem>
-            <SelectItem value="7d">Last 7 days</SelectItem>
-            <SelectItem value="30d">Last 30 days</SelectItem>
+            <SelectItem value="24h">{t('workflows.last24Hours')}</SelectItem>
+            <SelectItem value="7d">{t('workflows.last7Days')}</SelectItem>
+            <SelectItem value="30d">{t('workflows.last30Days')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -168,12 +170,12 @@ export function WorkflowDashboard({ onBack }: WorkflowDashboardProps) {
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <Activity className="h-5 w-5 text-muted-foreground" />
-          <h2 className="text-lg font-semibold">Active Runs</h2>
+          <h2 className="text-lg font-semibold">{t('workflows.activeRunsTitle')}</h2>
           <Badge variant="secondary">{activeRuns.length}</Badge>
           {!isConnected && (
             <Badge variant="outline" className="text-yellow-600">
               <AlertCircle className="h-3 w-3 mr-1" />
-              WebSocket disconnected
+              {t('workflows.websocketDisconnected')}
             </Badge>
           )}
         </div>
@@ -185,7 +187,9 @@ export function WorkflowDashboard({ onBack }: WorkflowDashboardProps) {
             ))}
           </div>
         ) : activeRuns.length === 0 ? (
-          <div className="text-center py-12 text-muted-foreground">No active runs</div>
+          <div className="text-center py-12 text-muted-foreground">
+            {t('workflows.noActiveRuns')}
+          </div>
         ) : (
           <ActiveRunsList runs={activeRuns} onSelectRun={setSelectedRunId} />
         )}
@@ -196,20 +200,20 @@ export function WorkflowDashboard({ onBack }: WorkflowDashboardProps) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Clock className="h-5 w-5 text-muted-foreground" />
-            <h2 className="text-lg font-semibold">Recent Runs</h2>
+            <h2 className="text-lg font-semibold">{t('workflows.recentRunsTitle')}</h2>
             <Badge variant="secondary">{recentRuns.length}</Badge>
           </div>
 
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="All Statuses" />
+              <SelectValue placeholder={t('workflows.allStatuses')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="failed">Failed</SelectItem>
-              <SelectItem value="blocked">Blocked</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="all">{t('workflows.allStatuses')}</SelectItem>
+              <SelectItem value="completed">{t('workflows.statuses.completed')}</SelectItem>
+              <SelectItem value="failed">{t('workflows.statuses.failed')}</SelectItem>
+              <SelectItem value="blocked">{t('workflows.statuses.blocked')}</SelectItem>
+              <SelectItem value="pending">{t('workflows.statuses.pending')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -234,7 +238,7 @@ export function WorkflowDashboard({ onBack }: WorkflowDashboardProps) {
         <div className="space-y-4">
           <div className="flex items-center gap-2">
             <Zap className="h-5 w-5 text-muted-foreground" />
-            <h2 className="text-lg font-semibold">Workflow Health</h2>
+            <h2 className="text-lg font-semibold">{t('workflows.workflowHealth')}</h2>
           </div>
 
           <WorkflowHealthMetrics workflowStats={stats.perWorkflow} />

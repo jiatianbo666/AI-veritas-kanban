@@ -46,11 +46,13 @@ import type {
 import { DEFAULT_FEATURE_SETTINGS, DEFAULT_ROUTING_CONFIG } from '@veritas-kanban/shared';
 import { cn } from '@/lib/utils';
 import { ToggleRow, NumberRow, SectionHeader, SaveIndicator } from '../shared';
+import { useI18n } from '@/contexts/I18nContext';
 
 export function AgentsTab() {
   const { data: config, isLoading } = useConfig();
   const { settings } = useFeatureSettings();
   const { debouncedUpdate, isPending } = useDebouncedFeatureUpdate();
+  const { t } = useI18n();
   const updateAgents = useUpdateAgents();
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingAgent, setEditingAgent] = useState<string | null>(null);
@@ -97,10 +99,10 @@ export function AgentsTab() {
       {/* Agent List */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium">Installed Agents</h3>
+          <h3 className="text-sm font-medium">{t('settings.agents.installedAgents')}</h3>
           {!showAddForm && (
             <Button variant="outline" size="sm" onClick={() => setShowAddForm(true)}>
-              <Plus className="h-4 w-4 mr-1" /> Add Agent
+              <Plus className="h-4 w-4 mr-1" /> {t('settings.agents.addAgent')}
             </Button>
           )}
         </div>
@@ -114,10 +116,10 @@ export function AgentsTab() {
         )}
 
         {isLoading ? (
-          <div className="text-sm text-muted-foreground">Loading...</div>
+          <div className="text-sm text-muted-foreground">{t('settings.agents.loading')}</div>
         ) : config?.agents.length === 0 ? (
           <div className="text-sm text-muted-foreground py-4 text-center border rounded-md border-dashed">
-            No agents configured. Add one to get started.
+            {t('settings.agents.noAgents')}
           </div>
         ) : (
           <div className="space-y-2">
@@ -150,13 +152,13 @@ export function AgentsTab() {
       {/* Agent Behavior */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <SectionHeader title="Agent Behavior" onReset={resetAgents} />
+          <SectionHeader title={t('settings.agents.behaviorTitle')} onReset={resetAgents} />
           <SaveIndicator isPending={isPending} />
         </div>
         <div className="divide-y">
           <NumberRow
-            label="Timeout"
-            description="Kill agent process after N minutes (5-480)"
+            label={t('settings.agents.timeout')}
+            description={t('settings.agents.timeoutDescription')}
             value={
               settings.agents?.timeoutMinutes ?? DEFAULT_FEATURE_SETTINGS.agents.timeoutMinutes
             }
@@ -168,8 +170,8 @@ export function AgentsTab() {
             maxLength={3}
           />
           <ToggleRow
-            label="Auto-Commit on Complete"
-            description="Automatically commit changes when agent finishes successfully"
+            label={t('settings.agents.autoCommitOnComplete')}
+            description={t('settings.agents.autoCommitOnCompleteDescription')}
             checked={
               settings.agents?.autoCommitOnComplete ??
               DEFAULT_FEATURE_SETTINGS.agents.autoCommitOnComplete
@@ -177,8 +179,8 @@ export function AgentsTab() {
             onCheckedChange={(v) => update('autoCommitOnComplete', v)}
           />
           <ToggleRow
-            label="Auto-Cleanup Worktrees"
-            description="Remove worktree when task is archived"
+            label={t('settings.agents.autoCleanupWorktrees')}
+            description={t('settings.agents.autoCleanupWorktreesDescription')}
             checked={
               settings.agents?.autoCleanupWorktrees ??
               DEFAULT_FEATURE_SETTINGS.agents.autoCleanupWorktrees
@@ -186,8 +188,8 @@ export function AgentsTab() {
             onCheckedChange={(v) => update('autoCleanupWorktrees', v)}
           />
           <ToggleRow
-            label="Preview Panel"
-            description="Show preview panel in task detail view"
+            label={t('settings.agents.previewPanel')}
+            description={t('settings.agents.previewPanelDescription')}
             checked={
               settings.agents?.enablePreview ?? DEFAULT_FEATURE_SETTINGS.agents.enablePreview
             }
@@ -213,6 +215,7 @@ interface AgentItemProps {
 }
 
 function AgentItem({ agent, isDefault, onToggle, onEdit, onRemove }: AgentItemProps) {
+  const { t } = useI18n();
   return (
     <div
       className={cn(
@@ -229,7 +232,7 @@ function AgentItem({ agent, isDefault, onToggle, onEdit, onRemove }: AgentItemPr
             </span>
             {isDefault && (
               <span className="text-xs bg-primary/20 text-primary px-1.5 py-0.5 rounded">
-                Default
+                {t('settings.general.default')}
               </span>
             )}
           </div>
@@ -244,14 +247,14 @@ function AgentItem({ agent, isDefault, onToggle, onEdit, onRemove }: AgentItemPr
           size="icon"
           className="h-7 w-7"
           onClick={onEdit}
-          aria-label={`Edit ${agent.name}`}
+          aria-label={t('settings.agents.editAgentAria', { name: agent.name })}
         >
           <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
         </Button>
         {isDefault ? (
           <span
             className="text-xs text-muted-foreground px-1"
-            title="Cannot remove the default agent"
+            title={t('settings.agents.cannotRemoveDefault')}
           >
             —
           </span>
@@ -262,26 +265,28 @@ function AgentItem({ agent, isDefault, onToggle, onEdit, onRemove }: AgentItemPr
                 variant="ghost"
                 size="icon"
                 className="h-7 w-7"
-                aria-label={`Remove ${agent.name}`}
+                aria-label={t('settings.agents.removeAgentAria', { name: agent.name })}
               >
                 <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Remove agent?</AlertDialogTitle>
+                <AlertDialogTitle>{t('settings.agents.removeAgentTitle')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will remove &ldquo;{agent.name}&rdquo; ({agent.type}) from your agent
-                  configuration.
+                  {t('settings.agents.removeAgentDescription', {
+                    name: agent.name,
+                    type: agent.type,
+                  })}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={onRemove}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
-                  Remove
+                  {t('common.remove')}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -290,7 +295,7 @@ function AgentItem({ agent, isDefault, onToggle, onEdit, onRemove }: AgentItemPr
         <Switch
           checked={agent.enabled}
           onCheckedChange={onToggle}
-          aria-label={`Enable ${agent.name}`}
+          aria-label={t('settings.agents.enableAgentAria', { name: agent.name })}
         />
       </div>
     </div>
@@ -315,6 +320,7 @@ interface RoutingRulesSectionProps {
 function RoutingRulesSection({ agents }: RoutingRulesSectionProps) {
   const { data: routingConfig, isLoading } = useRoutingConfig();
   const updateRouting = useUpdateRoutingConfig();
+  const { t } = useI18n();
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
   const [showAddRule, setShowAddRule] = useState(false);
   const [expanded, setExpanded] = useState(true);
@@ -394,7 +400,7 @@ function RoutingRulesSection({ agents }: RoutingRulesSectionProps) {
   if (isLoading) {
     return (
       <div className="text-sm text-muted-foreground flex items-center gap-2">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading routing config...
+        <Loader2 className="h-4 w-4 animate-spin" /> {t('settings.agents.loadingRoutingConfig')}
       </div>
     );
   }
@@ -408,7 +414,7 @@ function RoutingRulesSection({ agents }: RoutingRulesSectionProps) {
           onClick={() => setExpanded(!expanded)}
         >
           <Route className="h-4 w-4" />
-          Agent Routing
+          {t('settings.agents.agentRouting')}
           {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
         </button>
         <div className="flex items-center gap-2">
@@ -416,7 +422,7 @@ function RoutingRulesSection({ agents }: RoutingRulesSectionProps) {
           <Switch
             checked={config.enabled}
             onCheckedChange={handleToggleEnabled}
-            aria-label="Enable agent routing"
+            aria-label={t('settings.agents.enableAgentRouting')}
           />
         </div>
       </div>
@@ -427,11 +433,11 @@ function RoutingRulesSection({ agents }: RoutingRulesSectionProps) {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Rules (first match wins)
+                {t('settings.agents.rulesFirstMatchWins')}
               </h4>
               {!showAddRule && (
                 <Button variant="outline" size="sm" onClick={() => setShowAddRule(true)}>
-                  <Plus className="h-3.5 w-3.5 mr-1" /> Add Rule
+                  <Plus className="h-3.5 w-3.5 mr-1" /> {t('settings.agents.addRule')}
                 </Button>
               )}
             </div>
@@ -447,7 +453,7 @@ function RoutingRulesSection({ agents }: RoutingRulesSectionProps) {
 
             {config.rules.length === 0 ? (
               <div className="text-sm text-muted-foreground py-3 text-center border rounded-md border-dashed">
-                No routing rules — all tasks use the default agent.
+                {t('settings.agents.noRoutingRules')}
               </div>
             ) : (
               <div className="space-y-1">
@@ -484,17 +490,19 @@ function RoutingRulesSection({ agents }: RoutingRulesSectionProps) {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Defaults
+                {t('settings.agents.defaults')}
               </h4>
               <Button variant="ghost" size="sm" className="text-xs h-6" onClick={resetRouting}>
-                Reset to defaults
+                {t('settings.agents.resetToDefaults')}
               </Button>
             </div>
             <div className="divide-y">
               <div className="flex items-center justify-between py-2">
                 <div>
-                  <Label className="text-sm">Default Agent</Label>
-                  <p className="text-xs text-muted-foreground">Used when no rules match</p>
+                  <Label className="text-sm">{t('settings.agents.defaultAgent')}</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {t('settings.agents.defaultAgentDescription')}
+                  </p>
                 </div>
                 <Select value={config.defaultAgent} onValueChange={handleDefaultAgentChange}>
                   <SelectTrigger className="w-[180px] h-8">
@@ -511,27 +519,27 @@ function RoutingRulesSection({ agents }: RoutingRulesSectionProps) {
               </div>
               <div className="flex items-center justify-between py-2">
                 <div>
-                  <Label className="text-sm">Default Model</Label>
+                  <Label className="text-sm">{t('settings.agents.defaultModel')}</Label>
                   <p className="text-xs text-muted-foreground">
-                    Model override for the default agent
+                    {t('settings.agents.defaultModelDescription')}
                   </p>
                 </div>
                 <Input
                   value={config.defaultModel || ''}
                   onChange={(e) => handleDefaultModelChange(e.target.value)}
-                  placeholder="e.g., sonnet"
+                  placeholder={t('settings.agents.defaultModelPlaceholder')}
                   className="w-[180px] h-8 text-sm"
                 />
               </div>
               <ToggleRow
-                label="Fallback on Failure"
-                description="Auto-retry with fallback agent when primary fails"
+                label={t('settings.agents.fallbackOnFailure')}
+                description={t('settings.agents.fallbackOnFailureDescription')}
                 checked={config.fallbackOnFailure}
                 onCheckedChange={handleFallbackToggle}
               />
               <NumberRow
-                label="Max Retries"
-                description="Maximum retry attempts before giving up (0-3)"
+                label={t('settings.agents.maxRetries')}
+                description={t('settings.agents.maxRetriesDescription')}
                 value={config.maxRetries}
                 onChange={handleMaxRetriesChange}
                 min={0}
@@ -572,6 +580,7 @@ function RoutingRuleItem({
   onMoveUp,
   onMoveDown,
 }: RoutingRuleItemProps) {
+  const { t } = useI18n();
   const agentName = agents.find((a) => a.type === rule.agent)?.name || rule.agent;
   const fallbackName = rule.fallback
     ? agents.find((a) => a.type === rule.fallback)?.name || rule.fallback
@@ -580,20 +589,20 @@ function RoutingRuleItem({
   const matchLabels: string[] = [];
   if (rule.match.type) {
     const types = Array.isArray(rule.match.type) ? rule.match.type : [rule.match.type];
-    matchLabels.push(`type: ${types.join(', ')}`);
+    matchLabels.push(`${t('task.applyTemplate.fields.type')}: ${types.join(', ')}`);
   }
   if (rule.match.priority) {
     const priorities = Array.isArray(rule.match.priority)
       ? rule.match.priority
       : [rule.match.priority];
-    matchLabels.push(`priority: ${priorities.join(', ')}`);
+    matchLabels.push(`${t('task.createDialog.priorityLabel')}: ${priorities.join(', ')}`);
   }
   if (rule.match.project) {
     const projects = Array.isArray(rule.match.project) ? rule.match.project : [rule.match.project];
-    matchLabels.push(`project: ${projects.join(', ')}`);
+    matchLabels.push(`${t('task.applyTemplate.fields.project')}: ${projects.join(', ')}`);
   }
   if (rule.match.minSubtasks) {
-    matchLabels.push(`≥${rule.match.minSubtasks} subtasks`);
+    matchLabels.push(`${t('settings.agents.minSubtasks')}: ${rule.match.minSubtasks}`);
   }
 
   return (
@@ -610,7 +619,7 @@ function RoutingRuleItem({
           disabled={isFirst}
           onClick={onMoveUp}
           className="text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
-          aria-label="Move up"
+          aria-label={t('settings.agents.moveUp')}
         >
           <ChevronUp className="h-3 w-3" />
         </button>
@@ -619,7 +628,7 @@ function RoutingRuleItem({
           disabled={isLast}
           onClick={onMoveDown}
           className="text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
-          aria-label="Move down"
+          aria-label={t('settings.agents.moveDown')}
         >
           <ChevronDown className="h-3 w-3" />
         </button>
@@ -643,7 +652,9 @@ function RoutingRuleItem({
           </Badge>
           {fallbackName && (
             <>
-              <span className="text-xs text-muted-foreground">fallback:</span>
+              <span className="text-xs text-muted-foreground">
+                {t('settings.agents.fallbackTag')}
+              </span>
               <Badge variant="outline" className="text-xs">
                 {fallbackName}
               </Badge>
@@ -677,6 +688,7 @@ interface RoutingRuleFormProps {
 }
 
 function RoutingRuleForm({ rule, agents, existingIds, onSubmit, onCancel }: RoutingRuleFormProps) {
+  const { t } = useI18n();
   const isEditing = !!rule;
   const [name, setName] = useState(rule?.name || '');
   const [id, setId] = useState(rule?.id || '');
@@ -747,22 +759,24 @@ function RoutingRuleForm({ rule, agents, existingIds, onSubmit, onCancel }: Rout
     <form onSubmit={handleSubmit} className="space-y-3 border rounded-lg p-4 bg-muted/30">
       <div className="flex items-center gap-2 text-sm font-medium">
         <Route className="h-4 w-4" />
-        {isEditing ? `Edit Rule: ${rule.name}` : 'Add Routing Rule'}
+        {isEditing
+          ? t('settings.agents.editRule', { name: rule.name })
+          : t('settings.agents.addRoutingRule')}
       </div>
 
       <div className="grid gap-3">
         <div className="grid grid-cols-2 gap-3">
           <div className="grid gap-1.5">
-            <Label>Rule Name</Label>
+            <Label>{t('settings.agents.ruleName')}</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., High-priority bugs"
+              placeholder={t('settings.agents.ruleNamePlaceholder')}
             />
           </div>
           <div className="grid gap-1.5">
             <Label>
-              ID{' '}
+              {t('settings.agents.id')}{' '}
               {!isEditing && effectiveId && (
                 <span className="text-xs text-muted-foreground ml-1">({effectiveId})</span>
               )}
@@ -770,7 +784,7 @@ function RoutingRuleForm({ rule, agents, existingIds, onSubmit, onCancel }: Rout
             <Input
               value={isEditing ? rule.id : id}
               onChange={(e) => setId(e.target.value)}
-              placeholder="auto from name"
+              placeholder={t('settings.agents.autoFromName')}
               disabled={isEditing}
               className={cn(isDuplicate && 'border-red-500')}
             />
@@ -781,24 +795,29 @@ function RoutingRuleForm({ rule, agents, existingIds, onSubmit, onCancel }: Rout
         <div className="grid grid-cols-2 gap-3">
           <div className="grid gap-1.5">
             <Label>
-              Match Type(s) <span className="text-xs text-muted-foreground">(comma-separated)</span>
+              {t('settings.agents.matchTypes')}{' '}
+              <span className="text-xs text-muted-foreground">
+                ({t('settings.agents.commaSeparated')})
+              </span>
             </Label>
             <Input
               value={matchType}
               onChange={(e) => setMatchType(e.target.value)}
-              placeholder="e.g., code, bug"
+              placeholder={t('settings.agents.matchTypesPlaceholder')}
               className="font-mono text-sm"
             />
           </div>
           <div className="grid gap-1.5">
             <Label>
-              Match Priority{' '}
-              <span className="text-xs text-muted-foreground">(low, medium, high)</span>
+              {t('settings.agents.matchPriority')}{' '}
+              <span className="text-xs text-muted-foreground">
+                ({t('settings.agents.priorityOptions')})
+              </span>
             </Label>
             <Input
               value={matchPriority}
               onChange={(e) => setMatchPriority(e.target.value)}
-              placeholder="e.g., high"
+              placeholder={t('settings.agents.matchPriorityPlaceholder')}
               className="font-mono text-sm"
             />
           </div>
@@ -807,24 +826,30 @@ function RoutingRuleForm({ rule, agents, existingIds, onSubmit, onCancel }: Rout
         <div className="grid grid-cols-2 gap-3">
           <div className="grid gap-1.5">
             <Label>
-              Match Project <span className="text-xs text-muted-foreground">(optional)</span>
+              {t('settings.agents.matchProject')}{' '}
+              <span className="text-xs text-muted-foreground">
+                ({t('settings.agents.optional')})
+              </span>
             </Label>
             <Input
               value={matchProject}
               onChange={(e) => setMatchProject(e.target.value)}
-              placeholder="e.g., rubicon"
+              placeholder={t('settings.agents.matchProjectPlaceholder')}
               className="font-mono text-sm"
             />
           </div>
           <div className="grid gap-1.5">
             <Label>
-              Min Subtasks <span className="text-xs text-muted-foreground">(complexity)</span>
+              {t('settings.agents.minSubtasks')}{' '}
+              <span className="text-xs text-muted-foreground">
+                ({t('settings.agents.complexity')})
+              </span>
             </Label>
             <Input
               type="number"
               value={minSubtasks}
               onChange={(e) => setMinSubtasks(e.target.value)}
-              placeholder="e.g., 5"
+              placeholder={t('settings.agents.minSubtasksPlaceholder')}
               className="font-mono text-sm"
               min="0"
             />
@@ -834,7 +859,7 @@ function RoutingRuleForm({ rule, agents, existingIds, onSubmit, onCancel }: Rout
         {/* Agent selection */}
         <div className="grid grid-cols-3 gap-3">
           <div className="grid gap-1.5">
-            <Label>Primary Agent</Label>
+            <Label>{t('settings.agents.primaryAgent')}</Label>
             <Select value={agent} onValueChange={setAgent}>
               <SelectTrigger className="h-8">
                 <SelectValue />
@@ -850,28 +875,34 @@ function RoutingRuleForm({ rule, agents, existingIds, onSubmit, onCancel }: Rout
           </div>
           <div className="grid gap-1.5">
             <Label>
-              Model <span className="text-xs text-muted-foreground">(optional)</span>
+              {t('settings.agents.model')}{' '}
+              <span className="text-xs text-muted-foreground">
+                ({t('settings.agents.optional')})
+              </span>
             </Label>
             <Input
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              placeholder="e.g., opus"
+              placeholder={t('settings.agents.modelPlaceholder')}
               className="font-mono text-sm"
             />
           </div>
           <div className="grid gap-1.5">
             <Label>
-              Fallback Agent <span className="text-xs text-muted-foreground">(optional)</span>
+              {t('settings.agents.fallbackAgent')}{' '}
+              <span className="text-xs text-muted-foreground">
+                ({t('settings.agents.optional')})
+              </span>
             </Label>
             <Select
               value={fallback || '__none__'}
               onValueChange={(v) => setFallback(v === '__none__' ? '' : v)}
             >
               <SelectTrigger className="h-8">
-                <SelectValue placeholder="None" />
+                <SelectValue placeholder={t('settings.agents.none')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__none__">None</SelectItem>
+                <SelectItem value="__none__">{t('settings.agents.none')}</SelectItem>
                 {agents
                   .filter((a) => a.type !== agent)
                   .map((a) => (
@@ -887,10 +918,11 @@ function RoutingRuleForm({ rule, agents, existingIds, onSubmit, onCancel }: Rout
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-          <X className="h-3.5 w-3.5 mr-1" /> Cancel
+          <X className="h-3.5 w-3.5 mr-1" /> {t('settings.agents.cancel')}
         </Button>
         <Button type="submit" size="sm" disabled={!isValid}>
-          <Check className="h-3.5 w-3.5 mr-1" /> {isEditing ? 'Save Rule' : 'Add Rule'}
+          <Check className="h-3.5 w-3.5 mr-1" />{' '}
+          {isEditing ? t('settings.agents.saveRule') : t('settings.agents.addRule')}
         </Button>
       </div>
     </form>
@@ -900,6 +932,7 @@ function RoutingRuleForm({ rule, agents, existingIds, onSubmit, onCancel }: Rout
 // ============ Agent Form (add/edit mode) ============
 
 function AgentForm({ agent, existingTypes, onSubmit, onCancel }: AgentFormProps) {
+  const { t } = useI18n();
   const isEditing = !!agent;
   const [name, setName] = useState(agent?.name || '');
   const [type, setType] = useState(agent?.type || '');
@@ -934,23 +967,25 @@ function AgentForm({ agent, existingTypes, onSubmit, onCancel }: AgentFormProps)
     <form onSubmit={handleSubmit} className="space-y-3 border rounded-lg p-4 bg-muted/30">
       <div className="flex items-center gap-2 text-sm font-medium">
         <Bot className="h-4 w-4" />
-        {isEditing ? `Edit ${agent.name}` : 'Add Agent'}
+        {isEditing
+          ? t('settings.agents.editAgent', { name: agent.name })
+          : t('settings.agents.addAgentForm')}
       </div>
 
       <div className="grid gap-3">
         <div className="grid grid-cols-2 gap-3">
           <div className="grid gap-1.5">
-            <Label htmlFor="agent-name">Display Name</Label>
+            <Label htmlFor="agent-name">{t('settings.agents.displayName')}</Label>
             <Input
               id="agent-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., My Custom Agent"
+              placeholder={t('settings.agents.displayNamePlaceholder')}
             />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="agent-type">
-              Type Slug
+              {t('settings.agents.typeSlug')}
               {!isEditing && typeSlug && (
                 <span className="text-xs text-muted-foreground ml-1">({typeSlug})</span>
               )}
@@ -959,34 +994,34 @@ function AgentForm({ agent, existingTypes, onSubmit, onCancel }: AgentFormProps)
               id="agent-type"
               value={isEditing ? agent.type : type}
               onChange={(e) => setType(e.target.value)}
-              placeholder="auto-generated from name"
+              placeholder={t('settings.agents.typeAutoGenerated')}
               disabled={isEditing}
               className={cn(isDuplicate && 'border-red-500')}
             />
             {isDuplicate && (
-              <p className="text-xs text-red-500">An agent with this type already exists</p>
+              <p className="text-xs text-red-500">{t('settings.agents.typeAlreadyExists')}</p>
             )}
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="grid gap-1.5">
-            <Label htmlFor="agent-command">Command</Label>
+            <Label htmlFor="agent-command">{t('settings.agents.command')}</Label>
             <Input
               id="agent-command"
               value={command}
               onChange={(e) => setCommand(e.target.value)}
-              placeholder="e.g., claude"
+              placeholder={t('settings.agents.commandPlaceholder')}
               className="font-mono text-sm"
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="agent-args">Arguments (space-separated)</Label>
+            <Label htmlFor="agent-args">{t('settings.agents.arguments')}</Label>
             <Input
               id="agent-args"
               value={argsStr}
               onChange={(e) => setArgsStr(e.target.value)}
-              placeholder="e.g., --flag -p"
+              placeholder={t('settings.agents.argumentsPlaceholder')}
               className="font-mono text-sm"
             />
           </div>
@@ -995,10 +1030,11 @@ function AgentForm({ agent, existingTypes, onSubmit, onCancel }: AgentFormProps)
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-          <X className="h-3.5 w-3.5 mr-1" /> Cancel
+          <X className="h-3.5 w-3.5 mr-1" /> {t('settings.agents.cancel')}
         </Button>
         <Button type="submit" size="sm" disabled={!isValid}>
-          <Check className="h-3.5 w-3.5 mr-1" /> {isEditing ? 'Save' : 'Add Agent'}
+          <Check className="h-3.5 w-3.5 mr-1" />{' '}
+          {isEditing ? t('common.save') : t('settings.agents.addAgentAction')}
         </Button>
       </div>
     </form>

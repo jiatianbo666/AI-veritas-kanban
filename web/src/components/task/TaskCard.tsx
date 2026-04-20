@@ -34,6 +34,7 @@ import { useFeatureSettings } from '@/hooks/useFeatureSettings';
 import { useTaskConfig } from '@/contexts/TaskConfigContext';
 import { type TaskCardMetrics, formatCompactDuration } from '@/hooks/useBulkTaskMetrics';
 import { sanitizeText } from '@/lib/sanitize';
+import { useI18n } from '@/contexts/I18nContext';
 
 const agentNames: Record<string, string> = {
   'claude-code': 'Claude',
@@ -171,6 +172,7 @@ export const TaskCard = memo(function TaskCard({
   blockerTitles,
   cardMetrics,
 }: TaskCardProps) {
+  const { t } = useI18n();
   const { taskTypes, projects, sprints } = useTaskConfig();
   const {
     attributes,
@@ -412,18 +414,22 @@ export const TaskCard = memo(function TaskCard({
                   <TooltipTrigger asChild>
                     <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 flex items-center gap-1">
                       <Save className="h-3 w-3" aria-hidden="true" />
-                      <span className="sr-only">Checkpoint saved at </span>
-                      Step {task.checkpoint.step}
+                      <span className="sr-only">{t('task.detailsTab.checkpoint')} </span>
+                      {t('task.detailsTab.step', { step: task.checkpoint.step })}
                     </span>
                   </TooltipTrigger>
                   <TooltipContent>
                     <div className="space-y-1">
-                      <p className="font-medium">Checkpoint Saved</p>
-                      <p className="text-sm">Step {task.checkpoint.step}</p>
+                      <p className="font-medium">{t('task.detailsTab.checkpointSaved')}</p>
+                      <p className="text-sm">
+                        {t('task.detailsTab.step', { step: task.checkpoint.step })}
+                      </p>
                       {task.checkpoint.resumeCount && task.checkpoint.resumeCount > 0 && (
                         <p className="text-sm flex items-center gap-1">
                           <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                          Resumed {task.checkpoint.resumeCount} time(s)
+                          {t('task.detailsTab.resumedCount', {
+                            count: task.checkpoint.resumeCount,
+                          })}
                         </p>
                       )}
                     </div>

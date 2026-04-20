@@ -9,6 +9,7 @@ import { useBulkActions } from '@/hooks/useBulkActions';
 import { useFeatureSettings } from '@/hooks/useFeatureSettings';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import type { Task, TaskStatus } from '@veritas-kanban/shared';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface KanbanColumnProps {
   id: TaskStatus;
@@ -40,6 +41,7 @@ export function KanbanColumn({
   const { setNodeRef, isOver } = useDroppable({ id });
   const { settings: featureSettings } = useFeatureSettings();
   const { isSelecting, selectedIds, toggleGroup } = useBulkActions();
+  const { t } = useI18n();
   const showDoneMetrics = featureSettings.board.showDoneMetrics;
 
   // Get task IDs for done column to fetch bulk metrics
@@ -81,7 +83,7 @@ export function KanbanColumn({
               }}
               onChange={() => toggleGroup(columnTaskIds)}
               className="h-3.5 w-3.5 rounded border-muted-foreground/50 cursor-pointer accent-primary"
-              aria-label={`Select all ${title} tasks`}
+              aria-label={t('board.selectAllTasksInColumn', { title })}
             />
           )}
           <h2 id={`column-heading-${id}`} className="text-sm font-medium text-muted-foreground">
@@ -91,7 +93,7 @@ export function KanbanColumn({
         <span
           className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full"
           aria-live="polite"
-          aria-label={`${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`}
+          aria-label={t('board.taskCount', { count: tasks.length })}
         >
           {tasks.length}
         </span>
@@ -106,7 +108,7 @@ export function KanbanColumn({
                 isOver && 'border-primary/50 bg-primary/5'
               )}
             >
-              {isOver ? 'Drop here' : 'No tasks'}
+              {isOver ? t('board.dropHere') : t('board.noTasks')}
             </div>
           ) : (
             tasks.map((task) => {

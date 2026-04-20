@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/useToast';
+import { useI18n } from '@/contexts/I18nContext';
 import { Plane, ShieldCheck, AlertCircle, Clock, CheckCircle2 } from 'lucide-react';
 import type { DelegationSettings } from '@veritas-kanban/shared';
 
@@ -23,9 +24,9 @@ interface DelegationResponse {
   delegation: DelegationSettings | null;
 }
 
-function formatDateTime(isoString: string): string {
+function formatDateTime(isoString: string, locale: string): string {
   const date = new Date(isoString);
-  return date.toLocaleString('en-US', {
+  return date.toLocaleString(locale === 'zh-CN' ? 'zh-CN' : 'en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -43,6 +44,7 @@ function addHours(date: Date, hours: number): Date {
 
 export function DelegationTab() {
   const { toast } = useToast();
+  const { t, locale } = useI18n();
   const queryClient = useQueryClient();
 
   // Local form state
@@ -56,7 +58,7 @@ export function DelegationTab() {
     queryKey: ['delegation'],
     queryFn: async () => {
       const res = await fetch(`${API_BASE}/delegation`);
-      if (!res.ok) throw new Error('Failed to fetch delegation settings');
+      if (!res.ok) throw new Error(t('settings.delegation.loading'));
       return res.json();
     },
   });
@@ -86,13 +88,13 @@ export function DelegationTab() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['delegation'] });
       toast({
-        title: '✅ Delegation Enabled',
-        description: `${delegateAgent} can now approve tasks`,
+        title: t('settings.delegation.enabledToast'),
+        description: t('settings.delegation.enabledToastDescription', { agent: delegateAgent }),
       });
     },
     onError: (error: Error) => {
       toast({
-        title: '❌ Failed to Enable Delegation',
+        title: t('settings.delegation.enableFailed'),
         description: error.message,
         variant: 'destructive',
       });
@@ -109,13 +111,13 @@ export function DelegationTab() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['delegation'] });
       toast({
-        title: '🔒 Delegation Revoked',
-        description: 'Approval authority has been revoked',
+        title: t('settings.delegation.revokedToast'),
+        description: t('settings.delegation.revokedToastDescription'),
       });
     },
     onError: (error: Error) => {
       toast({
-        title: '❌ Failed to Revoke',
+        title: t('settings.delegation.revokeFailed'),
         description: error.message,
         variant: 'destructive',
       });
@@ -140,7 +142,7 @@ export function DelegationTab() {
   };
 
   if (isLoading) {
-    return <div className="text-sm text-muted-foreground">Loading delegation settings...</div>;
+    return <div className="text-sm text-muted-foreground">{t('settings.delegation.loading')}</div>;
   }
 
   const isActive = delegation?.enabled;
@@ -151,11 +153,9 @@ export function DelegationTab() {
       <div>
         <h3 className="text-lg font-medium flex items-center gap-2">
           <Plane className="h-5 w-5 text-blue-500" />
-          Approval Delegation (Vacation Mode)
+          {t('settings.delegation.title')}
         </h3>
-        <p className="text-sm text-muted-foreground mt-1">
-          Temporarily delegate task approval authority to an agent while you're away
-        </p>
+        <p className="text-sm text-muted-foreground mt-1">{t('settings.delegation.description')}</p>
       </div>
 
       {/* Active Delegation Banner */}
@@ -164,27 +164,35 @@ export function DelegationTab() {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              <span className="font-semibold text-base">Delegation Active</span>
+              <span className="font-semibold text-base">{t('settings.delegation.active')}</span>
             </div>
             <span className="px-2 py-1 text-xs rounded-full bg-blue-100 dark:bg-blue-900">
-              Active
+              {t('settings.delegation.activeBadge')}
             </span>
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex items-center gap-2">
-              <span className="font-medium">🤖 Delegate Agent:</span>
+              <span className="font-medium">{t('settings.delegation.delegateAgent')}:</span>
               <span className="px-2 py-0.5 text-xs rounded bg-gray-200 dark:bg-gray-800">
                 {delegation.delegateAgent}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
-              <span>Expires: {formatDateTime(delegation.expires)}</span>
+              <span>
+                {t('settings.delegation.expires', {
+                  value: formatDateTime(delegation.expires, locale),
+                })}
+              </span>
             </div>
             {delegation.excludePriorities && delegation.excludePriorities.length > 0 && (
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" />
-                <span>Excludes: {delegation.excludePriorities.join(', ')} priority</span>
+                <span>
+                  {t('settings.delegation.excludes', {
+                    value: `${delegation.excludePriorities.join(', ')} priority`,
+                  })}
+                </span>
               </div>
             )}
             <Button
@@ -194,7 +202,7 @@ export function DelegationTab() {
               disabled={revokeDelegationMutation.isPending}
               className="mt-3"
             >
-              Revoke Delegation
+              {t('settings.delegation.revoke')}
             </Button>
           </div>
         </div>
@@ -205,9 +213,13 @@ export function DelegationTab() {
         <div className="border-2 border-yellow-500 bg-yellow-50 dark:bg-yellow-950 rounded-lg p-4">
           <div className="flex items-center gap-2 mb-2">
             <AlertCircle className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
-            <span className="font-semibold text-base">Delegation Expired</span>
+            <span className="font-semibold text-base">{t('settings.delegation.expired')}</span>
           </div>
-          <p className="text-sm">The delegation expired on {formatDateTime(delegation.expires)}</p>
+          <p className="text-sm">
+            {t('settings.delegation.expiredDescription', {
+              value: formatDateTime(delegation.expires, locale),
+            })}
+          </p>
         </div>
       )}
 
@@ -216,15 +228,15 @@ export function DelegationTab() {
       {/* Setup Form */}
       <div className="border border-gray-200 dark:border-gray-800 rounded-lg p-4">
         <div className="mb-3">
-          <h4 className="font-semibold text-base">Set Up Delegation</h4>
+          <h4 className="font-semibold text-base">{t('settings.delegation.setUp')}</h4>
           <p className="text-sm text-muted-foreground">
-            Configure approval delegation for a specific time period
+            {t('settings.delegation.setUpDescription')}
           </p>
         </div>
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="delegate-agent">Delegate Agent</Label>
+            <Label htmlFor="delegate-agent">{t('settings.delegation.delegateAgentLabel')}</Label>
             <Select value={delegateAgent} onValueChange={setDelegateAgent}>
               <SelectTrigger id="delegate-agent">
                 <SelectValue />
@@ -236,12 +248,12 @@ export function DelegationTab() {
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              This agent will be able to approve tasks on your behalf
+              {t('settings.delegation.delegateAgentDescription')}
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="duration">Duration</Label>
+            <Label htmlFor="duration">{t('settings.delegation.duration')}</Label>
             <Select
               value={durationHours.toString()}
               onValueChange={(v) => setDurationHours(parseInt(v, 10))}
@@ -250,31 +262,47 @@ export function DelegationTab() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">1 hour</SelectItem>
-                <SelectItem value="4">4 hours</SelectItem>
-                <SelectItem value="8">8 hours (work day)</SelectItem>
-                <SelectItem value="12">12 hours</SelectItem>
-                <SelectItem value="24">24 hours (1 day)</SelectItem>
-                <SelectItem value="48">48 hours (2 days)</SelectItem>
-                <SelectItem value="72">72 hours (3 days)</SelectItem>
-                <SelectItem value="168">1 week</SelectItem>
+                <SelectItem value="1">{t('settings.delegation.durationOptions.hour1')}</SelectItem>
+                <SelectItem value="4">{t('settings.delegation.durationOptions.hour4')}</SelectItem>
+                <SelectItem value="8">{t('settings.delegation.durationOptions.hour8')}</SelectItem>
+                <SelectItem value="12">
+                  {t('settings.delegation.durationOptions.hour12')}
+                </SelectItem>
+                <SelectItem value="24">
+                  {t('settings.delegation.durationOptions.hour24')}
+                </SelectItem>
+                <SelectItem value="48">
+                  {t('settings.delegation.durationOptions.hour48')}
+                </SelectItem>
+                <SelectItem value="72">
+                  {t('settings.delegation.durationOptions.hour72')}
+                </SelectItem>
+                <SelectItem value="168">
+                  {t('settings.delegation.durationOptions.week1')}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="scope">Scope</Label>
+            <Label htmlFor="scope">{t('settings.delegation.scope')}</Label>
             <Select value={scopeType} onValueChange={(v: any) => setScopeType(v)}>
               <SelectTrigger id="scope">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All tasks</SelectItem>
-                <SelectItem value="project">Specific projects</SelectItem>
-                <SelectItem value="priority">Specific priorities</SelectItem>
+                <SelectItem value="all">{t('settings.delegation.scopeOptions.all')}</SelectItem>
+                <SelectItem value="project">
+                  {t('settings.delegation.scopeOptions.project')}
+                </SelectItem>
+                <SelectItem value="priority">
+                  {t('settings.delegation.scopeOptions.priority')}
+                </SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">Which tasks can the delegate approve?</p>
+            <p className="text-xs text-muted-foreground">
+              {t('settings.delegation.scopeDescription')}
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -284,10 +312,10 @@ export function DelegationTab() {
                 checked={excludeCritical}
                 onCheckedChange={setExcludeCritical}
               />
-              <Label htmlFor="exclude-critical">Exclude critical priority tasks</Label>
+              <Label htmlFor="exclude-critical">{t('settings.delegation.excludeCritical')}</Label>
             </div>
             <p className="text-xs text-muted-foreground">
-              Critical tasks will still require manual approval
+              {t('settings.delegation.excludeCriticalDescription')}
             </p>
           </div>
 
@@ -299,12 +327,12 @@ export function DelegationTab() {
             {isActive && !hasExpired ? (
               <>
                 <CheckCircle2 className="mr-2 h-4 w-4" />
-                Delegation Active
+                {t('settings.delegation.activeButton')}
               </>
             ) : (
               <>
                 <Plane className="mr-2 h-4 w-4" />
-                Enable Delegation
+                {t('settings.delegation.enable')}
               </>
             )}
           </Button>
@@ -313,15 +341,12 @@ export function DelegationTab() {
 
       {/* Info Card */}
       <div className="border border-gray-200 dark:border-gray-800 rounded-lg p-4">
-        <h4 className="font-semibold text-sm mb-2">How It Works</h4>
+        <h4 className="font-semibold text-sm mb-2">{t('settings.delegation.howItWorks')}</h4>
         <div className="space-y-2 text-sm text-muted-foreground">
-          <p>
-            • The delegated agent can mark tasks as "done" without human approval during the
-            delegation period
-          </p>
-          <p>• All delegated approvals are logged for audit purposes</p>
-          <p>• Delegation automatically expires after the configured duration</p>
-          <p>• You can revoke delegation at any time</p>
+          <p>• {t('settings.delegation.bullets.one')}</p>
+          <p>• {t('settings.delegation.bullets.two')}</p>
+          <p>• {t('settings.delegation.bullets.three')}</p>
+          <p>• {t('settings.delegation.bullets.four')}</p>
         </div>
       </div>
     </div>

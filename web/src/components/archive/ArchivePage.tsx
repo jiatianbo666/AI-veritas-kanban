@@ -25,6 +25,7 @@ import { useTaskTypes } from '@/hooks/useTaskTypes';
 import { useToast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 import type { TaskType } from '@veritas-kanban/shared';
+import { useI18n } from '@/contexts/I18nContext';
 
 const typeIcons: Record<TaskType, string> = {
   code: '💻',
@@ -33,9 +34,9 @@ const typeIcons: Record<TaskType, string> = {
   automation: '🤖',
 };
 
-function formatDate(dateString: string): string {
+function formatDate(dateString: string, locale: 'zh-CN' | 'en'): string {
   const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(locale === 'zh-CN' ? 'zh-CN' : 'en-US', {
     month: 'short',
     day: 'numeric',
     year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
@@ -56,6 +57,7 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
   const [restoringIds, setRestoringIds] = useState<Set<string>>(new Set());
 
   const { toast } = useToast();
+  const { t, locale } = useI18n();
   const { data: archivedTasks = [], isLoading, refetch, isRefetching } = useArchivedTasks();
   const { data: projects = [] } = useProjects();
   const { data: taskTypes = [] } = useTaskTypes();
@@ -107,7 +109,10 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
     setRestoringIds((prev) => new Set(prev).add(taskId));
     try {
       await restoreTask.mutateAsync(taskId);
-      toast({ title: 'Task restored', description: 'Task moved back to active board' });
+      toast({
+        title: t('archive.taskRestored'),
+        description: t('archive.taskRestoredDescription'),
+      });
       setSelectedIds((prev) => {
         const next = new Set(prev);
         next.delete(taskId);
@@ -115,7 +120,7 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
       });
     } catch (error) {
       toast({
-        title: '❌ Failed to restore task',
+        title: t('archive.restoreFailed'),
         description: error instanceof Error ? error.message : 'Unknown error',
       });
     } finally {
@@ -141,8 +146,8 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
     }
     setSelectedIds(new Set());
     toast({
-      title: 'Tasks restored',
-      description: `${restored} task(s) moved back to active board`,
+      title: t('archive.tasksRestored'),
+      description: t('archive.tasksRestoredDescription', { count: restored }),
     });
   };
 
@@ -153,12 +158,16 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Board
+            {t('common.backToBoard')}
           </Button>
-          <h1 className="text-2xl font-bold">Archive</h1>
-          <Badge variant="secondary">{filteredTasks.length} tasks</Badge>
+          <h1 className="text-2xl font-bold">{t('archive.pageTitle')}</h1>
+          <Badge variant="secondary">
+            {t('archive.tasksCount', { count: filteredTasks.length })}
+          </Badge>
           {archivedTasks.length !== filteredTasks.length && (
-            <span className="text-sm text-muted-foreground">of {archivedTasks.length} total</span>
+            <span className="text-sm text-muted-foreground">
+              {t('archive.totalCount', { count: archivedTasks.length })}
+            </span>
           )}
         </div>
 
@@ -166,10 +175,12 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
           {/* Bulk Actions */}
           {selectedIds.size > 0 && (
             <>
-              <span className="text-sm text-muted-foreground">{selectedIds.size} selected</span>
+              <span className="text-sm text-muted-foreground">
+                {t('archive.selectedCount', { count: selectedIds.size })}
+              </span>
               <Button size="sm" onClick={handleBulkRestore}>
                 <RotateCcw className="h-4 w-4 mr-2" />
-                Restore to Board
+                {t('archive.restoreToBoard')}
               </Button>
             </>
           )}
@@ -179,7 +190,7 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
             className="h-8 w-8"
             onClick={() => refetch()}
             disabled={isRefetching}
-            title="Refresh"
+            title={t('archive.refresh')}
           >
             <RefreshCw className={cn('h-4 w-4', isRefetching && 'animate-spin')} />
           </Button>
@@ -191,7 +202,7 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search archived tasks..."
+            placeholder={t('archive.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10"
@@ -200,10 +211,10 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
 
         <Select value={projectFilter} onValueChange={setProjectFilter}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="All Projects" />
+            <SelectValue placeholder={t('archive.allProjects')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Projects</SelectItem>
+            <SelectItem value="all">{t('archive.allProjects')}</SelectItem>
             {projects.map((project) => (
               <SelectItem key={project.id} value={project.id}>
                 {project.label}
@@ -214,10 +225,10 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
 
         <Select value={typeFilter} onValueChange={setTypeFilter}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="All Types" />
+            <SelectValue placeholder={t('archive.allTypes')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
+            <SelectItem value="all">{t('archive.allTypes')}</SelectItem>
             {taskTypes.map((type) => (
               <SelectItem key={type.id} value={type.id}>
                 {type.label}
@@ -229,10 +240,10 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
         {archiveSprints.length > 0 && (
           <Select value={sprintFilter} onValueChange={setSprintFilter}>
             <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="All Sprints" />
+              <SelectValue placeholder={t('archive.allSprints')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Sprints</SelectItem>
+              <SelectItem value="all">{t('archive.allSprints')}</SelectItem>
               {archiveSprints.map((sprint) => (
                 <SelectItem key={sprint.id} value={sprint.id}>
                   {sprint.label}
@@ -252,19 +263,19 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
             id="select-all-archive"
           />
           <label htmlFor="select-all-archive" className="text-sm cursor-pointer">
-            Select all
+            {t('archive.selectAll')}
           </label>
         </div>
       )}
 
       {/* Task List */}
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading archived tasks...</div>
+        <div className="text-center py-12 text-muted-foreground">{t('archive.loading')}</div>
       ) : filteredTasks.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
           {search || projectFilter !== 'all' || typeFilter !== 'all'
-            ? 'No tasks match your filters'
-            : 'No archived tasks'}
+            ? t('archive.noTasksMatch')
+            : t('archive.noArchivedTasks')}
         </div>
       ) : (
         <div className="space-y-3">
@@ -326,7 +337,7 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
                             restoringIds.has(task.id) && 'animate-spin'
                           )}
                         />
-                        Restore
+                        {t('common.restore')}
                       </Button>
                     </div>
                   </div>
@@ -351,7 +362,7 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
                     )}
                     <span className="text-xs text-muted-foreground flex items-center gap-1 ml-auto">
                       <Calendar className="h-3 w-3" />
-                      {formatDate(task.updated)}
+                      {formatDate(task.updated, locale)}
                     </span>
                   </div>
 
@@ -360,7 +371,7 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
                     <div className="mt-4 pt-4 border-t space-y-3">
                       {task.description && (
                         <div>
-                          <h4 className="text-sm font-medium mb-1">Description</h4>
+                          <h4 className="text-sm font-medium mb-1">{t('archive.description')}</h4>
                           <p className="text-sm text-muted-foreground whitespace-pre-wrap">
                             {task.description}
                           </p>
@@ -368,21 +379,28 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
                       )}
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div>
-                          <span className="text-muted-foreground">Created:</span>{' '}
-                          {new Date(task.created).toLocaleDateString()}
+                          <span className="text-muted-foreground">{t('archive.created')}:</span>{' '}
+                          {new Date(task.created).toLocaleDateString(
+                            locale === 'zh-CN' ? 'zh-CN' : 'en-US'
+                          )}
                         </div>
                         <div>
-                          <span className="text-muted-foreground">Archived:</span>{' '}
-                          {new Date(task.updated).toLocaleDateString()}
+                          <span className="text-muted-foreground">{t('archive.archived')}:</span>{' '}
+                          {new Date(task.updated).toLocaleDateString(
+                            locale === 'zh-CN' ? 'zh-CN' : 'en-US'
+                          )}
                         </div>
                         {task.agent && (
                           <div>
-                            <span className="text-muted-foreground">Agent:</span> {task.agent}
+                            <span className="text-muted-foreground">{t('common.agent')}:</span>{' '}
+                            {task.agent}
                           </div>
                         )}
                         {task.status && (
                           <div>
-                            <span className="text-muted-foreground">Final status:</span>{' '}
+                            <span className="text-muted-foreground">
+                              {t('archive.finalStatus')}:
+                            </span>{' '}
                             {task.status}
                           </div>
                         )}
@@ -390,7 +408,7 @@ export function ArchivePage({ onBack }: ArchivePageProps) {
                       {task.comments && task.comments.length > 0 && (
                         <div>
                           <h4 className="text-sm font-medium mb-1">
-                            Comments ({task.comments.length})
+                            {t('archive.comments', { count: task.comments.length })}
                           </h4>
                           {task.comments.slice(-3).map((comment, i) => (
                             <div

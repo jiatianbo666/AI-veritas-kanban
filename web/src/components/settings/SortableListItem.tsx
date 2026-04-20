@@ -15,6 +15,7 @@ import {
 import { Trash2, GripVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useI18n } from '@/contexts/I18nContext';
 
 export interface SortableListItemProps<T extends ManagedListItem> {
   item: T;
@@ -24,10 +25,7 @@ export interface SortableListItemProps<T extends ManagedListItem> {
   onDelete: (id: string) => Promise<any>;
   onMoveUp: (index: number) => void;
   onMoveDown: (index: number) => void;
-  renderExtraFields?: (
-    item: T,
-    onChange: (patch: Partial<T>) => void
-  ) => React.ReactNode;
+  renderExtraFields?: (item: T, onChange: (patch: Partial<T>) => void) => React.ReactNode;
   canDeleteCheck?: (id: string) => Promise<{
     allowed: boolean;
     referenceCount: number;
@@ -35,9 +33,7 @@ export interface SortableListItemProps<T extends ManagedListItem> {
   }>;
 }
 
-export const SortableListItem = memo(function SortableListItem<
-  T extends ManagedListItem
->({
+export const SortableListItem = memo(function SortableListItem<T extends ManagedListItem>({
   item,
   index,
   totalItems,
@@ -48,6 +44,7 @@ export const SortableListItem = memo(function SortableListItem<
   renderExtraFields,
   canDeleteCheck,
 }: SortableListItemProps<T>) {
+  const { t } = useI18n();
   const [isEditing, setIsEditing] = useState(false);
   const [label, setLabel] = useState(item.label);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -57,8 +54,7 @@ export const SortableListItem = memo(function SortableListItem<
     isDefault: boolean;
   } | null>(null);
 
-  const { attributes, listeners, setNodeRef, transform, transition } =
-    useSortable({ id: item.id });
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: item.id });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -102,7 +98,7 @@ export const SortableListItem = memo(function SortableListItem<
       >
         <button
           className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 flex-shrink-0"
-          aria-label="Drag to reorder"
+          aria-label={t('settings.shared.dragToReorder')}
           {...attributes}
           {...listeners}
         >
@@ -116,8 +112,8 @@ export const SortableListItem = memo(function SortableListItem<
             className="h-6 w-6 p-0"
             onClick={() => onMoveUp(index)}
             disabled={index === 0}
-            title="Move up"
-            aria-label="Move up"
+            title={t('settings.shared.moveUp')}
+            aria-label={t('settings.shared.moveUp')}
           >
             <ChevronUp className="h-3.5 w-3.5" />
           </Button>
@@ -127,8 +123,8 @@ export const SortableListItem = memo(function SortableListItem<
             className="h-6 w-6 p-0"
             onClick={() => onMoveDown(index)}
             disabled={index === totalItems - 1}
-            title="Move down"
-            aria-label="Move down"
+            title={t('settings.shared.moveDown')}
+            aria-label={t('settings.shared.moveDown')}
           >
             <ChevronDown className="h-3.5 w-3.5" />
           </Button>
@@ -158,7 +154,7 @@ export const SortableListItem = memo(function SortableListItem<
               {item.label}
               {item.isHidden && (
                 <span className="ml-2 text-xs text-muted-foreground">
-                  (hidden)
+                  ({t('settings.shared.hidden')})
                 </span>
               )}
             </div>
@@ -172,8 +168,8 @@ export const SortableListItem = memo(function SortableListItem<
           size="sm"
           className="h-7 w-7 p-0 flex-shrink-0"
           onClick={handleDeleteClick}
-          title={`Delete ${item.label}`}
-          aria-label={`Delete ${item.label}`}
+          title={t('settings.shared.deleteItemAction')}
+          aria-label={t('settings.shared.deleteItemAction')}
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
         </Button>
@@ -183,31 +179,31 @@ export const SortableListItem = memo(function SortableListItem<
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {deleteInfo && !deleteInfo.allowed ? 'Cannot Delete' : 'Delete Item?'}
+              {deleteInfo && !deleteInfo.allowed
+                ? t('settings.shared.cannotDeleteTitle')
+                : t('settings.shared.deleteItemTitle')}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {deleteInfo && deleteInfo.referenceCount > 0 && !deleteInfo.allowed ? (
                 <span>
-                  &quot;{item.label}&quot; is used by {deleteInfo.referenceCount}{' '}
-                  task(s). Remove or reassign those tasks first before deleting
-                  this item.
+                  {t('settings.shared.deleteItemUsedByTasks', {
+                    name: item.label,
+                    count: deleteInfo.referenceCount,
+                  })}
                 </span>
               ) : (
-                <span>
-                  Are you sure you want to delete &quot;{item.label}&quot;? This
-                  action cannot be undone.
-                </span>
+                <span>{t('settings.shared.deleteItemDescription', { name: item.label })}</span>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             {(!deleteInfo || deleteInfo.allowed) && (
               <AlertDialogAction
                 onClick={handleDeleteConfirm}
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               >
-                Delete
+                {t('settings.shared.deleteItemAction')}
               </AlertDialogAction>
             )}
           </AlertDialogFooter>
@@ -215,6 +211,4 @@ export const SortableListItem = memo(function SortableListItem<
       </AlertDialog>
     </>
   );
-}) as <T extends ManagedListItem>(
-  props: SortableListItemProps<T>
-) => React.JSX.Element;
+}) as <T extends ManagedListItem>(props: SortableListItemProps<T>) => React.JSX.Element;

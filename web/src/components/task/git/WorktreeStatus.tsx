@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import type { Task } from '@veritas-kanban/shared';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface WorktreeStatusProps {
   task: Task;
@@ -58,6 +59,7 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
   // Conflict resolver state
   const [conflictResolverOpen, setConflictResolverOpen] = useState(false);
   const [prDialogOpen, setPrDialogOpen] = useState(false);
+  const { t } = useI18n();
 
   const handleOpenInVSCode = () => {
     if (task.git?.worktreePath) {
@@ -90,7 +92,7 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
           ) : (
             <Play className="h-4 w-4 mr-2" />
           )}
-          Create Worktree
+          {t('task.worktree.create')}
         </Button>
         {createWorktree.error && (
           <p className="text-xs text-red-500 mt-2">{(createWorktree.error as Error).message}</p>
@@ -105,7 +107,7 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
       <div className="mt-3 pt-3 border-t">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading worktree status...
+          {t('task.worktree.loadingStatus')}
         </div>
       </div>
     );
@@ -133,11 +135,14 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
             <AlertTriangle className="h-5 w-5 text-amber-500 flex-shrink-0" />
             <div>
               <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
-                {conflictStatus.conflictingFiles.length} conflict
-                {conflictStatus.conflictingFiles.length !== 1 ? 's' : ''} detected
+                {t('task.worktree.conflictsDetected', {
+                  count: conflictStatus.conflictingFiles.length,
+                })}
               </p>
               <p className="text-xs text-amber-600 dark:text-amber-500">
-                {conflictStatus.rebaseInProgress ? 'Rebase' : 'Merge'} requires manual resolution
+                {conflictStatus.rebaseInProgress
+                  ? t('task.worktree.rebaseRequiresResolution')
+                  : t('task.worktree.mergeRequiresResolution')}
               </p>
             </div>
           </div>
@@ -148,7 +153,7 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
             className="border-amber-500/30 hover:bg-amber-500/10"
           >
             <AlertTriangle className="h-4 w-4 mr-1" />
-            Resolve Conflicts
+            {t('task.worktree.resolveConflicts')}
           </Button>
         </div>
       )}
@@ -164,12 +169,14 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
           >
             <span className="sr-only">
               {conflictStatus?.hasConflicts
-                ? 'Warning: conflicts detected'
-                : 'Status: active and healthy'}
+                ? t('task.worktree.warningConflictsDetected')
+                : t('task.worktree.statusActiveHealthy')}
             </span>
           </span>
           <span className="text-muted-foreground">
-            {conflictStatus?.hasConflicts ? 'Conflicts detected' : 'Worktree active'}
+            {conflictStatus?.hasConflicts
+              ? t('task.worktree.conflictsDetectedShort')
+              : t('task.worktree.active')}
           </span>
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -178,19 +185,19 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
               {status.aheadBehind.ahead > 0 && (
                 <span className="flex items-center gap-1">
                   <ArrowUp className="h-3 w-3" />
-                  {status.aheadBehind.ahead} ahead
+                  {t('task.worktree.ahead', { count: status.aheadBehind.ahead })}
                 </span>
               )}
               {status.aheadBehind.behind > 0 && (
                 <span className="flex items-center gap-1 text-amber-500">
                   <ArrowDown className="h-3 w-3" />
-                  {status.aheadBehind.behind} behind
+                  {t('task.worktree.behind', { count: status.aheadBehind.behind })}
                 </span>
               )}
               {status.hasChanges && (
                 <span className="flex items-center gap-1">
                   <FileCode className="h-3 w-3" />
-                  {status.changedFiles} changed
+                  {t('task.worktree.changedFiles', { count: status.changedFiles })}
                 </span>
               )}
             </>
@@ -202,14 +209,14 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={handleOpenInVSCode}>
           <ExternalLink className="h-3 w-3 mr-1" />
-          Open in VS Code
+          {t('task.worktree.openInVSCode')}
         </Button>
 
         {/* PR Button - show View PR if exists, Create PR if not */}
         {hasPR ? (
           <Button variant="outline" size="sm" onClick={handleOpenPR}>
             <GitPullRequest className="h-3 w-3 mr-1" />
-            View PR #{task.git?.prNumber}
+            {t('task.worktree.viewPr', { number: task.git?.prNumber ?? '' })}
           </Button>
         ) : (
           status &&
@@ -217,7 +224,7 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
           ghStatus?.authenticated && (
             <Button variant="outline" size="sm" onClick={() => setPrDialogOpen(true)}>
               <GitPullRequest className="h-3 w-3 mr-1" />
-              Create PR
+              {t('common.create')} PR
             </Button>
           )
         )}
@@ -234,7 +241,7 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
             ) : (
               <RefreshCw className="h-3 w-3 mr-1" />
             )}
-            Rebase
+            {t('task.worktree.rebase')}
           </Button>
         )}
 
@@ -243,24 +250,30 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
             <AlertDialogTrigger asChild>
               <Button variant="default" size="sm">
                 <GitMerge className="h-3 w-3 mr-1" />
-                Merge
+                {t('task.worktree.merge')}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Merge to {task.git?.baseBranch}?</AlertDialogTitle>
+                <AlertDialogTitle>
+                  {t('task.worktree.mergeTitle', { branch: task.git?.baseBranch ?? '' })}
+                </AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will merge {task.git?.branch} into {task.git?.baseBranch}, push to remote,
-                  delete the worktree, and mark the task as Done.
+                  {t('task.worktree.mergeDescription', {
+                    source: task.git?.branch ?? '',
+                    target: task.git?.baseBranch ?? '',
+                  })}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => mergeWorktree.mutate(task.id)}
                   disabled={mergeWorktree.isPending}
                 >
-                  {mergeWorktree.isPending ? 'Merging...' : 'Merge & Complete'}
+                  {mergeWorktree.isPending
+                    ? t('task.worktree.merging')
+                    : t('task.worktree.mergeAndComplete')}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -271,20 +284,20 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
           <AlertDialogTrigger asChild>
             <Button variant="ghost" size="sm" className="text-muted-foreground">
               <Trash2 className="h-3 w-3 mr-1" />
-              Delete Worktree
+              {t('task.worktree.deleteWorktree')}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete worktree?</AlertDialogTitle>
+              <AlertDialogTitle>{t('task.worktree.deleteWorktreeTitle')}</AlertDialogTitle>
               <AlertDialogDescription>
                 {status?.hasChanges
-                  ? 'Warning: This worktree has uncommitted changes that will be lost.'
-                  : 'This will remove the worktree but keep the branch.'}
+                  ? t('task.worktree.deleteWorktreeDescriptionDirty')
+                  : t('task.worktree.deleteWorktreeDescriptionClean')}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() =>
                   deleteWorktree.mutate({
@@ -294,7 +307,7 @@ export function WorktreeStatus({ task }: WorktreeStatusProps) {
                 }
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               >
-                Delete
+                {t('common.delete')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

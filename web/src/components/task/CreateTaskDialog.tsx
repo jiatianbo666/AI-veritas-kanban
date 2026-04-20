@@ -29,6 +29,7 @@ import { TemplateVariableInputs } from './create/TemplateVariableInputs';
 import type { TaskPriority } from '@veritas-kanban/shared';
 import { FileText, X, Check, HelpCircle, Info } from 'lucide-react';
 import { getCategoryIcon } from '@/lib/template-categories';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface CreateTaskDialogProps {
   open: boolean;
@@ -36,6 +37,7 @@ interface CreateTaskDialogProps {
 }
 
 export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) {
+  const { t } = useI18n();
   // Consolidated form state via useReducer
   const {
     state: formState,
@@ -142,7 +144,7 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
       <DialogContent className="sm:max-w-[500px]">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Create New Task</DialogTitle>
+            <DialogTitle>{t('task.createDialog.title')}</DialogTitle>
           </DialogHeader>
 
           {/* Template selector */}
@@ -151,7 +153,7 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <FileText className="h-4 w-4 text-muted-foreground" />
-                  <Label className="text-sm">Template</Label>
+                  <Label className="text-sm">{t('task.createDialog.template')}</Label>
                 </div>
                 <Button
                   type="button"
@@ -159,7 +161,11 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
                   size="sm"
                   className="h-6 w-6 p-0"
                   onClick={toggleHelp}
-                  aria-label={showHelp ? 'Hide template help' : 'Show template help'}
+                  aria-label={
+                    showHelp
+                      ? t('task.createDialog.hideTemplateHelp')
+                      : t('task.createDialog.showTemplateHelp')
+                  }
                 >
                   <HelpCircle className="h-4 w-4 text-muted-foreground" />
                 </Button>
@@ -171,27 +177,12 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
                   <div className="flex items-start gap-2">
                     <Info className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
                     <div className="space-y-1.5">
-                      <p className="font-medium text-sm">Using Templates</p>
+                      <p className="font-medium text-sm">{t('task.createDialog.usingTemplates')}</p>
                       <ul className="space-y-1 text-xs text-muted-foreground">
-                        <li>
-                          • <strong>Simple templates</strong> pre-fill task fields and can include
-                          subtasks
-                        </li>
-                        <li>
-                          • <strong>Variables</strong> like{' '}
-                          <code className="px-1 py-0.5 rounded bg-muted">{'{{date}}'}</code> or{' '}
-                          <code className="px-1 py-0.5 rounded bg-muted">{'{{author}}'}</code> are
-                          replaced when creating the task
-                        </li>
-                        <li>
-                          • <strong>Custom variables</strong> (e.g.,{' '}
-                          <code className="px-1 py-0.5 rounded bg-muted">{'{{bugId}}'}</code>)
-                          prompt you for values
-                        </li>
-                        <li>
-                          • <strong>Blueprint templates</strong> create multiple linked tasks with
-                          dependencies
-                        </li>
+                        <li>• {t('task.createDialog.simpleTemplates')}</li>
+                        <li>• {t('task.createDialog.variables')}</li>
+                        <li>• {t('task.createDialog.customVariables')}</li>
+                        <li>• {t('task.createDialog.blueprintTemplates')}</li>
                       </ul>
                     </div>
                   </div>
@@ -201,7 +192,7 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
               <Tabs value={categoryFilter} onValueChange={setCategoryFilter}>
                 <TabsList className="grid w-full grid-cols-4">
                   <TabsTrigger value="all" className="text-xs">
-                    All
+                    {t('task.createDialog.all')}
                   </TabsTrigger>
                   <TabsTrigger value="bug" className="text-xs">
                     🐛
@@ -217,10 +208,10 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
 
               <Select value={selectedTemplate || 'none'} onValueChange={handleTemplateSelect}>
                 <SelectTrigger className="mt-2">
-                  <SelectValue placeholder="Select template..." />
+                  <SelectValue placeholder={t('task.createDialog.selectTemplate')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No template</SelectItem>
+                  <SelectItem value="none">{t('task.createDialog.noTemplate')}</SelectItem>
                   {filteredTemplates.map((template) => (
                     <SelectItem key={template.id} value={template.id}>
                       {template.category && `${getCategoryIcon(template.category)} `}
@@ -249,30 +240,30 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
             ) : (
               <>
                 <div className="grid gap-2">
-                  <Label htmlFor="title">Title</Label>
+                  <Label htmlFor="title">{t('task.createDialog.titleLabel')}</Label>
                   <Input
                     id="title"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Enter task title..."
+                    placeholder={t('task.createDialog.titlePlaceholder')}
                     autoFocus
                   />
                 </div>
 
                 <div className="grid gap-2">
-                  <Label htmlFor="description">Description</Label>
+                  <Label htmlFor="description">{t('task.createDialog.descriptionLabel')}</Label>
                   <Textarea
                     id="description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe the task..."
+                    placeholder={t('task.createDialog.descriptionPlaceholder')}
                     rows={3}
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="type">Type</Label>
+                    <Label htmlFor="type">{t('task.createDialog.typeLabel')}</Label>
                     <Select value={type} onValueChange={setType}>
                       <SelectTrigger>
                         <SelectValue />
@@ -294,22 +285,22 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
                   </div>
 
                   <div className="grid gap-2">
-                    <Label htmlFor="priority">Priority</Label>
+                    <Label htmlFor="priority">{t('task.createDialog.priorityLabel')}</Label>
                     <Select value={priority} onValueChange={(v) => setPriority(v as TaskPriority)}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="low">{t('task.createDialog.low')}</SelectItem>
+                        <SelectItem value="medium">{t('task.createDialog.medium')}</SelectItem>
+                        <SelectItem value="high">{t('task.createDialog.high')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
 
                 <div className="grid gap-2">
-                  <Label htmlFor="project">Project (optional)</Label>
+                  <Label htmlFor="project">{t('task.createDialog.projectOptional')}</Label>
                   {!showNewProject ? (
                     <Select
                       value={project}
@@ -322,17 +313,17 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
                       }}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select project..." />
+                        <SelectValue placeholder={t('task.createDialog.selectProject')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="__none__">No project</SelectItem>
+                        <SelectItem value="__none__">{t('task.createDialog.noProject')}</SelectItem>
                         {projects.map((proj) => (
                           <SelectItem key={proj.id} value={proj.id}>
                             {proj.label}
                           </SelectItem>
                         ))}
                         <SelectItem value="__new__" className="text-primary">
-                          + New Project
+                          + {t('task.createDialog.newProject')}
                         </SelectItem>
                       </SelectContent>
                     </Select>
@@ -341,7 +332,7 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
                       <Input
                         value={newProjectName}
                         onChange={(e) => setNewProjectName(e.target.value)}
-                        placeholder="Enter project name..."
+                        placeholder={t('task.createDialog.projectNamePlaceholder')}
                         autoFocus
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' && newProjectName.trim()) {
@@ -362,10 +353,10 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
                           }
                         }}
                       >
-                        Add
+                        {t('common.add')}
                       </Button>
                       <Button type="button" size="sm" variant="outline" onClick={hideNewProject}>
-                        Cancel
+                        {t('common.cancel')}
                       </Button>
                     </div>
                   )}
@@ -373,16 +364,16 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label>Sprint (optional)</Label>
+                    <Label>{t('task.createDialog.sprintOptional')}</Label>
                     <Select
                       value={sprint || '__none__'}
                       onValueChange={(v) => setSprint(v === '__none__' ? '' : v)}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="No sprint" />
+                        <SelectValue placeholder={t('task.createDialog.noSprint')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="__none__">No Sprint</SelectItem>
+                        <SelectItem value="__none__">{t('task.createDialog.noSprint')}</SelectItem>
                         {sprints.map((s) => (
                           <SelectItem key={s.id} value={s.id}>
                             {s.label}
@@ -393,7 +384,7 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
                   </div>
 
                   <div className="grid gap-2">
-                    <Label>Agent</Label>
+                    <Label>{t('task.createDialog.agentLabel')}</Label>
                     <Select value={agent || 'auto'} onValueChange={setAgent}>
                       <SelectTrigger>
                         <SelectValue />
@@ -401,7 +392,9 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
                       <SelectContent>
                         <SelectItem value="auto">
                           <span className="text-muted-foreground">Auto</span>
-                          <span className="text-xs text-muted-foreground ml-1">(routing)</span>
+                          <span className="text-xs text-muted-foreground ml-1">
+                            ({t('board.autoRouting')})
+                          </span>
                         </SelectItem>
                         {enabledAgents.map((a) => (
                           <SelectItem key={a.type} value={a.type}>
@@ -421,7 +414,7 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
 
                 {subtasks.length > 0 && (
                   <div className="grid gap-2">
-                    <Label>Subtasks ({subtasks.length})</Label>
+                    <Label>{t('task.createDialog.subtasks', { count: subtasks.length })}</Label>
                     <div className="space-y-1 max-h-40 overflow-y-auto border rounded-md p-2">
                       {subtasks.map((subtask) => (
                         <div
@@ -438,7 +431,7 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
                             size="sm"
                             className="h-6 w-6 p-0"
                             onClick={() => removeSubtask(subtask.id)}
-                            aria-label={`Remove subtask: ${subtask.title}`}
+                            aria-label={t('common.removeSubtask', { title: subtask.title })}
                           >
                             <X className="h-3 w-3" />
                           </Button>
@@ -453,10 +446,14 @@ export function CreateTaskDialog({ open, onOpenChange }: CreateTaskDialogProps) 
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={!canSubmit(isBlueprint) || isCreating}>
-              {isCreating ? 'Creating...' : isBlueprint ? 'Create Tasks' : 'Create Task'}
+              {isCreating
+                ? t('common.creating')
+                : isBlueprint
+                  ? t('common.createTasks')
+                  : t('common.createTask')}
             </Button>
           </DialogFooter>
         </form>
