@@ -1,31 +1,62 @@
-## Description
+## Pull Request 概述
 
-A clear and concise description of what this PR does.
+请简要描述本次 PR 的目的和主要内容。
 
-## Type of Change
+### 关联任务
 
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] New feature (non-breaking change which adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] Documentation update
-- [ ] Code refactor
+- [ ] 关联到 Jira/Trello/Veritas Kanban 任务 ID: `[TASK_ID]`
+- [ ] 关联到用户故事: `[USER_STORY_ID]`
 
-## Testing
+### 变更类型
 
-**How has this been tested?**
-Describe the tests you ran to verify your changes. Provide instructions so reviewers can reproduce.
+- [ ] feat (新功能)
+- [ ] fix (Bug 修复)
+- [ ] docs (文档更新)
+- [ ] style (代码格式化, 不影响代码运行的变动)
+- [ ] refactor (重构代码, 不引入新功能也不修复 Bug)
+- [ ] perf (性能优化)
+- [ ] test (增加测试)
+- [ ] chore (构建过程或辅助工具的变动)
 
-**Test commands:**
+### 详细描述
 
-```bash
-# Add test commands here
-```
+请详细说明本次 PR 做了哪些改动，以及为什么做这些改动。如果涉及 UI 变更，请附上截图。
 
-## Checklist
+### 关键改动点
 
-- [ ] My code follows the style guidelines of this project
-- [ ] I have performed a self-review of my own code
-- [ ] I have added tests that prove my fix is effective or that my feature works
-- [ ] I have updated the documentation accordingly
-- [ ] My changes generate no new warnings
-- [ ] Any breaking changes have been documented in the PR description
+- [ ] 
+- [ ] 
+- [ ] 
+
+### 如何测试
+
+请提供详细的测试步骤，以便 Reviewer 能够复现和验证你的改动。
+
+1. 
+2. 
+3. 
+
+### 检查清单
+
+- [ ] 我已仔细阅读并遵循了项目的 [贡献指南](CONTRIBUTING.md) (如果存在)。
+- [ ] 我已在本地运行了所有测试，并且所有测试都通过了。
+- [ ] 我已更新了相关文档 (如果需要)。
+- [ ] 我已确保我的代码符合项目的编码规范。
+- [ ] 我已为我的代码添加了足够的注释。
+- [ ] 我已在 PR 描述中提供了清晰的变更说明和测试步骤。
+
+### Reviewer 须知
+
+- **Review 重点**: 请 Reviewer 重点关注 `[具体文件/模块]` 的 `[具体方面，例如：逻辑正确性、性能、安全性]`。
+- **合并方式**: 
+  - [ ] Squash and Merge (推荐用于功能性 PR)
+  - [ ] Rebase and Merge (推荐用于 Bug 修复或小型 PR)
+  - [ ] Create a Merge Commit (仅在特殊情况下使用)
+
+### 潜在风险 (可选)
+
+请说明本次变更可能带来的潜在风险，以及你采取了哪些措施来规避或减轻这些风险。
+
+### 截图 (如果适用)
+
+<!-- 请在此处粘贴相关截图 -->
